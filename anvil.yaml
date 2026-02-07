@@ -1,10 +1,166 @@
 allow_embedding: false
-name: Material Design 1
-package_name: Material_Design_1
+db_schema:
+  asset_categories:
+    client: full
+    columns:
+    - admin_ui: {order: 0, width: 200}
+      name: category_name
+      type: string
+    - admin_ui: {order: 1, width: 200}
+      name: category_type
+      type: string
+    - admin_ui: {order: 2, width: 200}
+      name: description
+      type: string
+    - admin_ui: {order: 3, width: 200}
+      name: requires_serial_number
+      type: bool
+    - admin_ui: {order: 4, width: 200}
+      name: typical_lifespan_years
+      type: number
+    server: full
+    title: asset_categories
+  assets:
+    client: full
+    columns:
+    - admin_ui: {order: 0, width: 200}
+      name: asset_name
+      type: string
+    - admin_ui: {order: 1, width: 200}
+      name: category
+      target: asset_categories
+      type: link_single
+    - admin_ui: {order: 2, width: 200}
+      name: location
+      target: locations
+      type: link_single
+    - admin_ui: {order: 3, width: 200}
+      name: make_brand
+      type: string
+    - admin_ui: {order: 4, width: 200}
+      name: model
+      type: string
+    - admin_ui: {order: 5, width: 200}
+      name: serial_number
+      type: string
+    - admin_ui: {order: 6, width: 200}
+      name: purchase_date
+      type: date
+    - admin_ui: {order: 7, width: 200}
+      name: purchased_from
+      type: string
+    - admin_ui: {order: 8, width: 200}
+      name: original_cost
+      type: number
+    - admin_ui: {order: 9, width: 200}
+      name: current_replacement_cost
+      type: number
+    - admin_ui: {order: 10, width: 200}
+      name: expected_lifespan_years
+      type: number
+    - admin_ui: {order: 11, width: 200}
+      name: target_replacement_year
+      type: number
+    - admin_ui: {order: 12, width: 200}
+      name: condition
+      type: string
+    - admin_ui: {order: 13, width: 200}
+      name: status
+      type: string
+    - admin_ui: {order: 14, width: 200}
+      name: quantity
+      type: number
+    - admin_ui: {order: 15, width: 200}
+      name: notes
+      type: string
+    - admin_ui: {order: 16, width: 200}
+      name: photo
+      type: media
+    - admin_ui: {order: 17, width: 200}
+      name: last_verified_date
+      type: date
+    - admin_ui: {order: 18, width: 200}
+      name: vendor
+      target: vendors
+      type: link_single
+    server: full
+    title: assets
+  files:
+    client: full
+    columns:
+    - admin_ui: {order: 0, width: 200}
+      name: path
+      type: string
+    - admin_ui: {order: 1, width: 200}
+      name: file
+      type: media
+    - admin_ui: {order: 2, width: 200}
+      name: file_version
+      type: string
+    server: full
+    title: Files
+  locations:
+    client: full
+    columns:
+    - admin_ui: {order: 0, width: 200}
+      name: location_name
+      type: string
+    - admin_ui: {order: 1, width: 200}
+      name: location_code
+      type: string
+    - admin_ui: {order: 2, width: 200}
+      name: location_type
+      type: string
+    - admin_ui: {order: 3, width: 200}
+      name: status
+      type: string
+    - admin_ui: {order: 4, width: 200}
+      name: address
+      type: string
+    - admin_ui: {order: 5, width: 200}
+      name: notes
+      type: string
+    server: full
+    title: locations
+  vendors:
+    client: full
+    columns:
+    - admin_ui: {order: 0, width: 200}
+      name: vendor_name
+      type: string
+    - admin_ui: {order: 1, width: 200}
+      name: contact_name
+      type: string
+    - admin_ui: {order: 2, width: 200}
+      name: phone
+      type: string
+    - admin_ui: {order: 3, width: 200}
+      name: email
+      type: string
+    - admin_ui: {order: 4, width: 200}
+      name: website
+      type: string
+    - admin_ui: {order: 5, width: 200}
+      name: specialty
+      type: string
+    - admin_ui: {order: 6, width: 200}
+      name: notes
+      type: string
+    server: full
+    title: vendors
+name: UMCHS Asset Inventory
+package_name: UMCHS_Asset_Inventory
 runtime_options:
   client_version: '3'
   legacy_features: {bootstrap3: true, class_names: true}
   server_spec: {base: python310-minimal}
   version: 3
-services: []
-startup_form: Form1
+services:
+- client_config: {}
+  server_config: {}
+  source: /runtime/services/tables.yml
+- client_config: {}
+  server_config: {file_table: files}
+  source: /runtime/services/anvil/files.yml
+startup: {module: MainForm, type: form}
+startup_form: null

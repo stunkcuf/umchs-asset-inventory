@@ -1,0 +1,51 @@
+components:
+- data_bindings:
+  - {code: 'self.item[''asset_name'']', property: text, writeback: false}
+  layout_properties: {column: JKSDUP}
+  name: lbl_asset_name
+  properties: {}
+  type: Label
+- data_bindings:
+  - {code: 'self.item[''location''][''location_name'']', property: text, writeback: false}
+  layout_properties: {column: OJLQEN}
+  name: lbl_location
+  properties: {}
+  type: Label
+- data_bindings:
+  - {code: 'self.item[''make_brand'']', property: text, writeback: false}
+  layout_properties: {column: CMWEOP}
+  name: lbl_make_brand
+  properties: {text: 'self.item[''make_brand'']'}
+  type: Label
+- data_bindings:
+  - {code: 'self.item[''model'']', property: text, writeback: false}
+  layout_properties: {column: JLCYPA}
+  name: lbl_model
+  properties: {text: 'self.item[''model'']'}
+  type: Label
+- data_bindings:
+  - {code: 'self.item[''original_cost'']', property: text, writeback: false}
+  layout_properties: {column: RLCWAD}
+  name: lbl_cost
+  properties: {text: 'self.item[''original_cost'']'}
+  type: Label
+- data_bindings:
+  - {code: 'self.item[''status'']', property: text, writeback: false}
+  layout_properties: {column: YXYUAU}
+  name: lbl_status
+  properties: {text: 'self.item[''status'']'}
+  type: Label
+- data_bindings:
+  - {code: 'self.item[''purchase_date'']', property: text, writeback: false}
+  layout_properties: {column: WPFWGG}
+  name: lbl_purchase_date
+  properties: {text: 'self.item[''purchase_date'']'}
+  type: Label
+- data_bindings:
+  - {code: 'self.item[''category''][''category_name'']', property: text, writeback: false}
+  layout_properties: {column: VJQQOR}
+  name: lbl_category
+  properties: {}
+  type: Label
+container: {type: DataRowPanel}
+is_package: true
