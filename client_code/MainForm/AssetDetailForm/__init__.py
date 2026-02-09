@@ -102,8 +102,7 @@ class AssetDetailForm(AssetDetailFormTemplate):
   @handle("btn_cancel", "click")
   def btn_cancel_click(self, **event_args):
     """This method is called when btn_cancel is clicked"""
-    from .MainForm import MainForm
-    get_open_form().content_panel.clear()
+    open_form('MainForm')
 
   @handle("img_photo", "change")
   def img_photo_change(self, file, **event_args):

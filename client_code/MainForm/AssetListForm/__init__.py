@@ -61,4 +61,4 @@ class AssetListForm(AssetListFormTemplate):
   @handle("btn_back", "click")
   def btn_back_click(self, **event_args):
     """This method is called when btn_back is clicked"""
-    get_open_form().content_panel.clear()
+    open_form('MainForm')

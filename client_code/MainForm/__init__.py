@@ -35,7 +35,9 @@ class MainForm(MainFormTemplate):
   @handle("btn_reports", "click")
   def btn_reports_click(self, **event_args):
     """This method is called when btn_reports is clicked"""
-    alert("Reports functionality coming soon!")
+    from ReportsForm import ReportsForm
+    self.content_panel.clear()
+    self.content_panel.add_component(ReportsForm())
 
   @handle("btn_locations", "click")
   def btn_locations_click(self, **event_args):

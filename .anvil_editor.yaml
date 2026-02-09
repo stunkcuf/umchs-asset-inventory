@@ -8,7 +8,9 @@ unique_ids:
     MainForm.AssetListForm: '177041506160397354585275.40175'
     MainForm.AssetListForm.RowTemplate1: '1770415074987689223754947.7339'
     MainForm.AssetListForm.RowTemplate1.RowTemplate2: '1770424287194301432751630.16516'
+    MainForm.ReportsForm: '1770658953495766413417179.9791'
     MainForm.SearchForm: '1770417054839609128149706.0358'
+    MainForm.SearchForm.ItemTemplate1: '1770658756632636547206243.1875'
   modules: {}
   scripts: {}
   server_modules:
