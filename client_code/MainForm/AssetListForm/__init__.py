@@ -22,6 +22,7 @@ class AssetListForm(AssetListFormTemplate):
     self.dd_filter_category.items = category_names
     self.dd_filter_category.selected_value = "All"
 
+    self.dd_filter_status.items = ["All", "In Service", "In Storage", "Retired", "Disposed"]
     self.dd_filter_status.selected_value = "All"
 
   def load_assets(self):

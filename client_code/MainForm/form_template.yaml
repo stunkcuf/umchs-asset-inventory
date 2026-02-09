@@ -15,40 +15,40 @@ components:
       name: file_excel_upload
       properties: {visible: false}
       type: FileLoader
-    - event_bindings: {}
-      layout_properties: {grid_position: 'DSUFTO,YLTVRN'}
-      name: btn_view_all
-      properties: {text: View All Assets}
-      type: Button
-    - event_bindings: {}
-      layout_properties: {grid_position: 'WWCLKI,DHLZOW'}
-      name: btn_add_new
-      properties: {text: Add New Asset}
-      type: Button
-    - event_bindings: {}
-      layout_properties: {grid_position: 'CGBNTK,ZSGDUB'}
-      name: btn_search
-      properties: {text: Search Assets}
-      type: Button
-    - event_bindings: {}
-      layout_properties: {grid_position: 'HZDAKY,SUGHOS'}
-      name: btn_reports
-      properties: {text: Reports}
-      type: Button
-    - event_bindings: {}
-      layout_properties: {grid_position: 'MCLCFX,EZPLFG'}
-      name: btn_locations
-      properties: {text: Manage Locations}
-      type: Button
-    - event_bindings: {}
-      layout_properties: {grid_position: 'WAXWBF,YZMPBH'}
-      name: btn_categories
-      properties: {text: Manage Categories}
-      type: Button
     layout_properties: {grid_position: 'GVWEEF,AJTSKB'}
     name: column_panel_1
     properties: {}
     type: ColumnPanel
+  - event_bindings: {}
+    layout_properties: {grid_position: 'IIHZFB,SVFCMY'}
+    name: btn_view_all
+    properties: {text: View All Assets}
+    type: Button
+  - event_bindings: {}
+    layout_properties: {grid_position: 'GOEWIN,ZSKBZS'}
+    name: btn_add_new
+    properties: {text: Add New Asset}
+    type: Button
+  - event_bindings: {}
+    layout_properties: {grid_position: 'AULAME,OBWRGX'}
+    name: btn_search
+    properties: {text: Search Assets}
+    type: Button
+  - event_bindings: {}
+    layout_properties: {grid_position: 'ZYEUKK,STAUJB'}
+    name: btn_reports
+    properties: {text: Reports}
+    type: Button
+  - event_bindings: {}
+    layout_properties: {grid_position: 'LSINQG,DEHUEO'}
+    name: btn_locations
+    properties: {text: Manage Locations}
+    type: Button
+  - event_bindings: {}
+    layout_properties: {grid_position: 'XVDDAT,IPXSTH'}
+    name: btn_categories
+    properties: {text: Manage Categories}
+    type: Button
   layout_properties: {slot: default}
   name: content_panel
   properties: {}

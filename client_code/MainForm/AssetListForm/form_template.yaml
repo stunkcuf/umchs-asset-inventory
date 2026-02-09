@@ -16,7 +16,7 @@ components:
 - layout_properties: {grid_position: 'LJHUUJ,SAOFAM'}
   name: dd_filter_status
   properties:
-    items: []
+    items: ['["All", "In Service", "In Storage", "Retired", "Disposed"]']
   type: DropDown
 - components:
   - data_bindings:
