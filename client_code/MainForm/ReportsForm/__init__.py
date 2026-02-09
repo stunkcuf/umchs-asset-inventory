@@ -150,3 +150,80 @@ class ReportsForm(ReportsFormTemplate):
   def btn_back_click(self, **event_args):
     """This method is called when btn_back is clicked"""
     open_form('MainForm')
+
+  @handle("btn_data_quality", "click")
+  def btn_data_quality_click(self, **event_args):
+    """Show assets with missing data"""
+    self.report_panel.clear()
+
+    assets = app_tables.assets.search()
+
+    missing_cost = []
+    missing_purchase_date = []
+    missing_replacement_year = []
+    missing_make = []
+
+    for asset in assets:
+      if not asset['current_replacement_cost']:
+        missing_cost.append(asset)
+      if not asset['purchase_date']:
+        missing_purchase_date.append(asset)
+      if not asset['target_replacement_year']:
+        missing_replacement_year.append(asset)
+      if not asset['make_brand']:
+        missing_make.append(asset)
+
+    # Header
+    title = Label(text="DATA QUALITY REPORT", font_size=20, bold=True)
+    self.report_panel.add_component(title)
+
+    # Missing Cost section
+    if missing_cost:
+      section_label = Label(text=f"\nMissing Replacement Cost ({len(missing_cost)} assets):", bold=True)
+      self.report_panel.add_component(section_label)
+
+      for asset in missing_cost[:20]:  # Show first 20
+        link = Link(text=f"• {asset['asset_name']} at {asset['location']['location_name']}", 
+                    tag=asset)
+        link.set_event_handler('click', self.edit_asset_from_report)
+        self.report_panel.add_component(link)
+
+    # Missing Purchase Date section
+    if missing_purchase_date:
+      section_label = Label(text=f"\nMissing Purchase Date ({len(missing_purchase_date)} assets):", bold=True)
+      self.report_panel.add_component(section_label)
+
+      for asset in missing_purchase_date[:20]:
+        link = Link(text=f"• {asset['asset_name']} at {asset['location']['location_name']}", 
+                    tag=asset)
+        link.set_event_handler('click', self.edit_asset_from_report)
+        self.report_panel.add_component(link)
+
+    # Missing Replacement Year section
+    if missing_replacement_year:
+      section_label = Label(text=f"\nMissing Replacement Year ({len(missing_replacement_year)} assets):", bold=True)
+      self.report_panel.add_component(section_label)
+
+      for asset in missing_replacement_year[:20]:
+        link = Link(text=f"• {asset['asset_name']} at {asset['location']['location_name']}", 
+                    tag=asset)
+        link.set_event_handler('click', self.edit_asset_from_report)
+        self.report_panel.add_component(link)
+
+    # Missing Make/Brand section
+    if missing_make:
+      section_label = Label(text=f"\nMissing Make/Brand ({len(missing_make)} assets):", bold=True)
+      self.report_panel.add_component(section_label)
+
+      for asset in missing_make[:20]:
+        link = Link(text=f"• {asset['asset_name']} at {asset['location']['location_name']}", 
+                    tag=asset)
+        link.set_event_handler('click', self.edit_asset_from_report)
+        self.report_panel.add_component(link)
+
+  def edit_asset_from_report(self, sender, **event_args):
+    """Open edit form for the clicked asset"""
+    asset = sender.tag
+    from ..AssetDetailForm import AssetDetailForm
+    get_open_form().content_panel.clear()
+    get_open_form().content_panel.add_component(AssetDetailForm(item=asset))

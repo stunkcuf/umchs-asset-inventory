@@ -6,10 +6,13 @@ from anvil.tables import app_tables
 
 class AssetDetailForm(AssetDetailFormTemplate):
   def __init__(self, item=None, **properties):
-    # Set Form properties and Data Bindings.
-    self.item = item  # Existing asset or None for new
+    self.item = item
     self.init_components(**properties)
     self.load_dropdowns()
+
+    # Set condition and status dropdown items
+    self.dd_condition.items = ["Good", "Fair", "Poor", "Needs Replacement"]
+    self.dd_status.items = ["In Service", "In Storage", "Retired", "Disposed"]
 
     if self.item:
       self.lbl_title.text = "Edit Asset"
@@ -19,11 +22,9 @@ class AssetDetailForm(AssetDetailFormTemplate):
 
   def load_dropdowns(self):
     """Populate category and location dropdowns"""
-    # Load categories
     categories = app_tables.asset_categories.search()
     self.dd_category.items = [(cat['category_name'], cat) for cat in categories]
 
-    # Load locations
     locations = app_tables.locations.search()
     self.dd_location.items = [(loc['location_name'], loc) for loc in locations]
 
@@ -46,7 +47,6 @@ class AssetDetailForm(AssetDetailFormTemplate):
     self.txt_quantity.text = self.item['quantity']
     self.txt_notes.text = self.item['notes']
 
-    # Show photo if exists
     if self.item['photo']:
       self.img_photo.source = self.item['photo']
       self.img_photo.visible = True
@@ -54,7 +54,6 @@ class AssetDetailForm(AssetDetailFormTemplate):
   @handle("btn_save", "click")
   def btn_save_click(self, **event_args):
     """This method is called when btn_save is clicked"""
-    # Validation
     if not self.txt_asset_name.text:
       alert("Asset name is required!")
       return
@@ -65,7 +64,6 @@ class AssetDetailForm(AssetDetailFormTemplate):
       alert("Location is required!")
       return
 
-    # Prepare data
     data = {
       'asset_name': self.txt_asset_name.text,
       'category': self.dd_category.selected_value,
@@ -86,17 +84,13 @@ class AssetDetailForm(AssetDetailFormTemplate):
       'photo': self.file_photo.file
     }
 
-    # Save
     if self.item:
-      # Update existing
       self.item.update(**data)
       alert("Asset updated successfully!")
     else:
-      # Create new
       app_tables.assets.add_row(**data)
       alert("Asset added successfully!")
 
-    # Go back
     self.btn_cancel_click()
 
   @handle("btn_cancel", "click")

@@ -42,12 +42,16 @@ class MainForm(MainFormTemplate):
   @handle("btn_locations", "click")
   def btn_locations_click(self, **event_args):
     """This method is called when btn_locations is clicked"""
-    alert("Location management coming soon!")
+    from ManageLocationsForm import ManageLocationsForm
+    self.content_panel.clear()
+    self.content_panel.add_component(ManageLocationsForm())
 
   @handle("btn_categories", "click")
   def btn_categories_click(self, **event_args):
     """This method is called when btn_categories is clicked"""
-    alert("Category management coming soon!")
+    from ManageCategoriesForm import ManageCategoriesForm
+    self.content_panel.clear()
+    self.content_panel.add_component(ManageCategoriesForm())
 
   @handle("btn_upload_data", "click")
   def btn_upload_data_click(self, **event_args):
@@ -132,5 +136,5 @@ class MainForm(MainFormTemplate):
         self.upload_task_id = None
         return
 
-    alert("Upload is still running. Refresh the page in a minute to see results.", title="Upload Running")
+    alert("Upload is still running. Refresh the page in a minute to see results.", title="Upload Upload Running")
     self.upload_task_id = None

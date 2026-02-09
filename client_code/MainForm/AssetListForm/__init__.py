@@ -62,3 +62,15 @@ class AssetListForm(AssetListFormTemplate):
   def btn_back_click(self, **event_args):
     """This method is called when btn_back is clicked"""
     open_form('MainForm')
+
+  @handle("repeating_panel_assets", "x-refresh-data")
+  def refresh_data(self, **event_args):
+    """Refresh the asset list"""
+    self.load_assets()
+
+  @handle("repeating_panel_assets", "x-edit-asset")
+  def edit_asset(self, asset, **event_args):
+    """Handle edit asset event from row template"""
+    from ..AssetDetailForm import AssetDetailForm
+    get_open_form().content_panel.clear()
+    get_open_form().content_panel.add_component(AssetDetailForm(item=asset))

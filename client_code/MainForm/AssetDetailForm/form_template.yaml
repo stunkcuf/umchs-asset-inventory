@@ -25,6 +25,10 @@ components:
   name: txt_model
   properties: {placeholder: Model}
   type: TextBox
+- layout_properties: {grid_position: 'GXGRXR,RHTSAM'}
+  name: txt_serial_number
+  properties: {placeholder: 'Serial #'}
+  type: TextBox
 - layout_properties: {grid_position: 'EWJBNL,TIZWXL'}
   name: date_purchase_date
   properties: {placeholder: Purchase Date}
@@ -52,12 +56,12 @@ components:
 - layout_properties: {grid_position: 'GGRWYR,IJVHPH'}
   name: dd_condition
   properties:
-    items: ['"Good", "Fair", "Poor", "Needs Replacement"']
+    items: ['["Good", "Fair", "Poor", "Needs Replacement"]']
   type: DropDown
 - layout_properties: {grid_position: 'GGRWYR,FLYUGH'}
   name: dd_status
   properties:
-    items: ['"In Service", "In Storage", "Retired", "Disposed"']
+    items: ['["In Service", "In Storage", "Retired", "Disposed"]']
   type: DropDown
 - layout_properties: {grid_position: 'FTGGSX,ZXXAUR'}
   name: txt_quantity
@@ -75,7 +79,7 @@ components:
 - event_bindings: {}
   layout_properties: {grid_position: 'XDFLXY,THBXZI'}
   name: img_photo
-  properties: {}
+  properties: {file_types: image/*, multiple: true}
   type: FileLoader
 - event_bindings: {}
   layout_properties: {grid_position: 'XDFLXY,KVZAWH'}

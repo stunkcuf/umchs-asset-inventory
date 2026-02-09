@@ -1,0 +1,29 @@
+components:
+- data_bindings:
+  - {code: 'self.item[''category_name'']', property: text, writeback: false}
+  layout_properties: {grid_position: 'PSFHVM,BCKRGR'}
+  name: lbl_category_name
+  properties: {text: 'self.item[''category_name'']'}
+  type: Label
+- data_bindings:
+  - {code: 'self.item[''category_type'']', property: text, writeback: false}
+  layout_properties: {grid_position: 'PSFHVM,CMMTUO'}
+  name: lbl_category_type
+  properties: {text: 'self.item[''category_type'']'}
+  type: Label
+- data_bindings:
+  - {code: 'self.item[''typical_lifespan_years'']', property: text, writeback: false}
+  layout_properties: {grid_position: 'PSFHVM,DDTKRT'}
+  name: lbl_lifespan
+  properties: {text: 'self.item[''typical_lifespan_years'']'}
+  type: Label
+- layout_properties: {grid_position: 'PSFHVM,OAAXGQ'}
+  name: btn_edit
+  properties: {text: Edit}
+  type: Button
+- layout_properties: {grid_position: 'PSFHVM,ZZZWJO'}
+  name: btn_delete
+  properties: {text: Delete}
+  type: Button
+container: {type: ColumnPanel}
+is_package: true

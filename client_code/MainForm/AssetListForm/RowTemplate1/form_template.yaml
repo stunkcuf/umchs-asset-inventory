@@ -6,6 +6,12 @@ components:
   properties: {}
   type: Label
 - data_bindings:
+  - {code: 'self.item[''category''][''category_name'']', property: text, writeback: false}
+  layout_properties: {column: VJQQOR}
+  name: lbl_category
+  properties: {}
+  type: Label
+- data_bindings:
   - {code: 'self.item[''location''][''location_name'']', property: text, writeback: false}
   layout_properties: {column: OJLQEN}
   name: lbl_location
@@ -41,11 +47,13 @@ components:
   name: lbl_purchase_date
   properties: {text: 'self.item[''purchase_date'']'}
   type: Label
-- data_bindings:
-  - {code: 'self.item[''category''][''category_name'']', property: text, writeback: false}
-  layout_properties: {column: VJQQOR}
-  name: lbl_category
-  properties: {}
-  type: Label
+- layout_properties: {column: YUPVUV}
+  name: btn_edit
+  properties: {text: Edit}
+  type: Button
+- layout_properties: {column: CUIHJM}
+  name: btn_delete
+  properties: {text: Delete}
+  type: Button
 container: {type: DataRowPanel}
 is_package: true

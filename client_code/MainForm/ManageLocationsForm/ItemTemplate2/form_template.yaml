@@ -1,0 +1,29 @@
+components:
+- data_bindings:
+  - {code: 'self.item[''location_name'']', property: text, writeback: false}
+  layout_properties: {grid_position: 'OLWGIR,EQZVBM'}
+  name: lbl_location_name
+  properties: {text: 'self.item[''location_name'']'}
+  type: Label
+- data_bindings:
+  - {code: 'self.item[''location_type'']', property: text, writeback: false}
+  layout_properties: {grid_position: 'OLWGIR,LNOMKK'}
+  name: lbl_location_type
+  properties: {text: 'self.item[''location_type'']'}
+  type: Label
+- data_bindings:
+  - {code: 'self.item[''status'']', property: text, writeback: false}
+  layout_properties: {grid_position: 'OLWGIR,GGXJTM'}
+  name: lbl_status
+  properties: {text: 'self.item[''status'']'}
+  type: Label
+- layout_properties: {grid_position: 'OLWGIR,IOHFKQ'}
+  name: btn_edit
+  properties: {text: Edit}
+  type: Button
+- layout_properties: {grid_position: 'OLWGIR,JAOGQI'}
+  name: btn_delete
+  properties: {text: Delete}
+  type: Button
+container: {type: ColumnPanel}
+is_package: true

@@ -29,6 +29,8 @@ components:
     - {data_key: original_cost, id: RLCWAD, title: Cost, width: '100'}
     - {data_key: condition, expand: false, id: YXYUAU, title: Condition, width: 77}
     - {data_key: status, id: WPFWGG, title: Status, width: '100'}
+    - {data_key: '', id: TWRWKH, title: ''}
+    - {data_key: '', id: HJNXDI, title: ''}
   type: DataGrid
 container: {type: ColumnPanel}
 is_package: true

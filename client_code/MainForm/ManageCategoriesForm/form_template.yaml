@@ -1,0 +1,19 @@
+components:
+- layout_properties: {grid_position: 'TSJFVF,GDZGLR'}
+  name: lbl_title
+  properties: {bold: true, text: Manage Categories}
+  type: Label
+- layout_properties: {grid_position: 'ERAORT,TDGBPP'}
+  name: btn_add_category
+  properties: {text: Add New Category}
+  type: Button
+- layout_properties: {grid_position: 'ERAORT,HOOCZT'}
+  name: btn_back
+  properties: {text: ← Back}
+  type: Button
+- layout_properties: {grid_position: 'OFEIFX,DMGZZJ'}
+  name: repeating_panel_categories
+  properties: {item_template: MainForm.ManageCategoriesForm.ItemTemplate3}
+  type: RepeatingPanel
+container: {type: ColumnPanel}
+is_package: true

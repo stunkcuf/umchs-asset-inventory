@@ -1,0 +1,19 @@
+components:
+- layout_properties: {grid_position: 'DLJRRH,JAAETO'}
+  name: lbl_title
+  properties: {bold: true, text: Manage Locations}
+  type: Label
+- layout_properties: {grid_position: 'GRINMM,XRVJVS'}
+  name: btn_back
+  properties: {text: ← Back}
+  type: Button
+- layout_properties: {grid_position: 'GRINMM,DFBUSG'}
+  name: btn_add_location
+  properties: {text: Add New Location}
+  type: Button
+- layout_properties: {grid_position: 'ZTGWFY,HYVWSV'}
+  name: repeating_panel_locations
+  properties: {item_template: MainForm.ManageLocationsForm.ItemTemplate2}
+  type: RepeatingPanel
+container: {type: ColumnPanel}
+is_package: true

@@ -23,6 +23,10 @@ components:
   name: btn_location_inventory
   properties: {text: Location Inventory Report}
   type: Button
+- layout_properties: {grid_position: 'KRPPVO,GKDIVN'}
+  name: btn_data_quality
+  properties: {text: Data Quality Report}
+  type: Button
 - layout_properties: {grid_position: 'KMQGSD,UMHRVO'}
   name: report_panel
   properties: {}
