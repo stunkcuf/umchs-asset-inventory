@@ -10,6 +10,28 @@ import time
 class MainForm(MainFormTemplate):
   def __init__(self, **properties):
     self.init_components(**properties)
+
+    # ════════════════════════════════════════════════════════════
+    # FORCE LOGIN CHECK - ADD THIS SECTION
+    # ════════════════════════════════════════════════════════════
+    user = anvil.users.get_user()
+
+    if not user:
+      # Show login dialog
+      anvil.users.login_with_form()
+      user = anvil.users.get_user()
+
+      # If they cancelled login, show error and stop
+      if not user:
+        alert("You must log in to access Asset Inventory")
+        return
+
+    # User is logged in - show welcome message (optional)
+    print(f"User logged in: {user['email']}")
+    # ════════════════════════════════════════════════════════════
+    # END LOGIN CHECK
+    # ════════════════════════════════════════════════════════════
+
     self.upload_task_id = None
 
   @handle("btn_view_all", "click")
