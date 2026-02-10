@@ -3,19 +3,19 @@ db_schema:
   asset_categories:
     client: full
     columns:
-    - admin_ui: {order: 0, width: 200}
+    - admin_ui: {width: 200}
       name: category_name
       type: string
-    - admin_ui: {order: 1, width: 200}
+    - admin_ui: {width: 200}
       name: category_type
       type: string
-    - admin_ui: {order: 2, width: 200}
+    - admin_ui: {width: 200}
       name: description
       type: string
-    - admin_ui: {order: 3, width: 200}
+    - admin_ui: {width: 200}
       name: requires_serial_number
       type: bool
-    - admin_ui: {order: 4, width: 200}
+    - admin_ui: {width: 200}
       name: typical_lifespan_years
       type: number
     server: full
@@ -23,63 +23,63 @@ db_schema:
   assets:
     client: full
     columns:
-    - admin_ui: {order: 0, width: 200}
+    - admin_ui: {width: 200}
       name: asset_name
       type: string
-    - admin_ui: {order: 1, width: 200}
+    - admin_ui: {width: 200}
       name: category
       target: asset_categories
       type: link_single
-    - admin_ui: {order: 2, width: 200}
+    - admin_ui: {width: 200}
       name: location
       target: locations
       type: link_single
-    - admin_ui: {order: 3, width: 200}
+    - admin_ui: {width: 200}
       name: make_brand
       type: string
-    - admin_ui: {order: 4, width: 200}
+    - admin_ui: {width: 200}
       name: model
       type: string
-    - admin_ui: {order: 5, width: 200}
+    - admin_ui: {width: 200}
       name: serial_number
       type: string
-    - admin_ui: {order: 6, width: 200}
+    - admin_ui: {width: 200}
       name: purchase_date
       type: date
-    - admin_ui: {order: 7, width: 200}
+    - admin_ui: {width: 200}
       name: purchased_from
       type: string
-    - admin_ui: {order: 8, width: 200}
+    - admin_ui: {width: 200}
       name: original_cost
       type: number
-    - admin_ui: {order: 9, width: 200}
+    - admin_ui: {width: 200}
       name: current_replacement_cost
       type: number
-    - admin_ui: {order: 10, width: 200}
+    - admin_ui: {width: 200}
       name: expected_lifespan_years
       type: number
-    - admin_ui: {order: 11, width: 200}
+    - admin_ui: {width: 200}
       name: target_replacement_year
       type: number
-    - admin_ui: {order: 12, width: 200}
+    - admin_ui: {width: 200}
       name: condition
       type: string
-    - admin_ui: {order: 13, width: 200}
+    - admin_ui: {width: 200}
       name: status
       type: string
-    - admin_ui: {order: 14, width: 200}
+    - admin_ui: {width: 200}
       name: quantity
       type: number
-    - admin_ui: {order: 15, width: 200}
+    - admin_ui: {width: 200}
       name: notes
       type: string
-    - admin_ui: {order: 16, width: 200}
+    - admin_ui: {width: 200}
       name: photo
       type: media
-    - admin_ui: {order: 17, width: 200}
+    - admin_ui: {width: 200}
       name: last_verified_date
       type: date
-    - admin_ui: {order: 18, width: 200}
+    - admin_ui: {width: 200}
       name: vendor
       target: vendors
       type: link_single
@@ -88,13 +88,13 @@ db_schema:
   files:
     client: full
     columns:
-    - admin_ui: {order: 0, width: 200}
+    - admin_ui: {width: 200}
       name: path
       type: string
-    - admin_ui: {order: 1, width: 200}
+    - admin_ui: {width: 200}
       name: file
       type: media
-    - admin_ui: {order: 2, width: 200}
+    - admin_ui: {width: 200}
       name: file_version
       type: string
     server: full
@@ -102,48 +102,83 @@ db_schema:
   locations:
     client: full
     columns:
-    - admin_ui: {order: 0, width: 200}
+    - admin_ui: {width: 200}
       name: location_name
       type: string
-    - admin_ui: {order: 1, width: 200}
+    - admin_ui: {width: 200}
       name: location_code
       type: string
-    - admin_ui: {order: 2, width: 200}
+    - admin_ui: {width: 200}
       name: location_type
       type: string
-    - admin_ui: {order: 3, width: 200}
+    - admin_ui: {width: 200}
       name: status
       type: string
-    - admin_ui: {order: 4, width: 200}
+    - admin_ui: {width: 200}
       name: address
       type: string
-    - admin_ui: {order: 5, width: 200}
+    - admin_ui: {width: 200}
       name: notes
       type: string
     server: full
     title: locations
+  users:
+    client: none
+    columns:
+    - admin_ui: {width: 200}
+      name: email
+      type: string
+    - admin_ui: {width: 200}
+      name: name
+      type: string
+    - admin_ui: {width: 200}
+      name: role
+      type: string
+    - admin_ui: {width: 200}
+      name: active
+      type: string
+    - admin_ui: {width: 200}
+      name: enabled
+      type: bool
+    - admin_ui: {width: 200}
+      name: last_login
+      type: datetime
+    - admin_ui: {width: 200}
+      name: password_hash
+      type: string
+    - admin_ui: {width: 200}
+      name: n_password_failures
+      type: number
+    - admin_ui: {width: 200}
+      name: confirmed_email
+      type: bool
+    - admin_ui: {width: 200}
+      name: signed_up
+      type: datetime
+    server: full
+    title: users
   vendors:
     client: full
     columns:
-    - admin_ui: {order: 0, width: 200}
+    - admin_ui: {width: 200}
       name: vendor_name
       type: string
-    - admin_ui: {order: 1, width: 200}
+    - admin_ui: {width: 200}
       name: contact_name
       type: string
-    - admin_ui: {order: 2, width: 200}
+    - admin_ui: {width: 200}
       name: phone
       type: string
-    - admin_ui: {order: 3, width: 200}
+    - admin_ui: {width: 200}
       name: email
       type: string
-    - admin_ui: {order: 4, width: 200}
+    - admin_ui: {width: 200}
       name: website
       type: string
-    - admin_ui: {order: 5, width: 200}
+    - admin_ui: {width: 200}
       name: specialty
       type: string
-    - admin_ui: {order: 6, width: 200}
+    - admin_ui: {width: 200}
       name: notes
       type: string
     server: full
@@ -162,5 +197,22 @@ services:
 - client_config: {}
   server_config: {file_table: files}
   source: /runtime/services/anvil/files.yml
+- client_config: {allow_signup: false, confirm_email: true, enable_automatically: true, use_email: true}
+  server_config:
+    email_content:
+      confirm_address:
+        html: |-
+          <p>Thanks for registering your account with us. Please click the following link to confirm that this is your account:</p>
+          <p>{{confirm_link}}</p>
+          <p>Thanks,</p>
+          <p>The team</p>
+      reset_password:
+        html: |-
+          <p>Hi there,</p>
+          <p>You have requested a password reset for your account {{email}}. To reset your password, click the link below:</p>
+          <p>{{reset_link}}</p>
+          <p>This link will expire in ten minutes.</p>
+    user_table: users
+  source: /runtime/services/anvil/users.yml
 startup: {module: MainForm, type: form}
 startup_form: null
