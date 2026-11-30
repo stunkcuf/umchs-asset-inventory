@@ -1,43 +1,88 @@
 components:
-- layout_properties: {grid_position: 'VTKTAC,EINGVF'}
-  name: btn_back
-  properties: {text: ← Back}
+- name: asset_filters
+  type: ColumnPanel
+  properties:
+    role: inventory-card
+  components:
+  - name: heading
+    type: Label
+    properties:
+      text: Assets
+      role: inventory-section
+    layout_properties:
+      grid_position: ROW000,COL000
+  - name: txt_search
+    type: TextBox
+    properties:
+      placeholder: Search names, model, serial or location
+      role: outlined
+    layout_properties:
+      grid_position: SEARCH,COL001
+  - name: search_button
+    type: Button
+    properties:
+      text: Search
+      role: inventory-primary
+    layout_properties:
+      grid_position: SEARCH,COL002
+  - name: dd_filter_location
+    type: DropDown
+    properties:
+      role: outlined
+    layout_properties:
+      grid_position: FILTER,COL003
+  - name: dd_filter_category
+    type: DropDown
+    properties:
+      role: outlined
+    layout_properties:
+      grid_position: FILTER,COL004
+  - name: dd_filter_status
+    type: DropDown
+    properties:
+      role: outlined
+    layout_properties:
+      grid_position: FILTER,COL005
+  - name: result_count
+    type: Label
+    properties:
+      text: "Loading assets\u2026"
+      role: inventory-meta
+    layout_properties:
+      grid_position: TOOLSX,COL006
+  - name: export_button
+    type: Button
+    properties:
+      text: Export ticket CSV
+      role: inventory-secondary
+    layout_properties:
+      grid_position: TOOLSX,COL007
+  layout_properties:
+    grid_position: ROW000,COL000
+- name: repeating_panel_assets
+  type: RepeatingPanel
+  properties:
+    item_template: MainForm.AssetListForm.RowTemplate1
+  layout_properties:
+    grid_position: ROW001,COL001
+- name: previous_button
   type: Button
-- layout_properties: {grid_position: 'LJHUUJ,RDTATE'}
-  name: dd_filter_location
   properties:
-    items: [Location]
-  type: DropDown
-- layout_properties: {grid_position: 'LJHUUJ,ITRGHI'}
-  name: dd_filter_category
+    text: Previous page
+    role: inventory-secondary
+    visible: false
+  layout_properties:
+    grid_position: PAGING,COL002
+- name: next_button
+  type: Button
   properties:
-    items: [Category]
-  type: DropDown
-- layout_properties: {grid_position: 'LJHUUJ,SAOFAM'}
-  name: dd_filter_status
-  properties:
-    items: ['["All", "In Service", "In Storage", "Retired", "Disposed"]']
-  type: DropDown
-- components:
-  - data_bindings:
-    - {code: 'self.item['''']', property: items, writeback: false}
-    name: repeating_panel_assets
-    properties: {item_template: MainForm.AssetListForm.RowTemplate1}
-    type: RepeatingPanel
-  layout_properties: {grid_position: 'IHSAXM,NVAZUG'}
-  name: data_grid_assets
-  properties:
-    columns:
-    - {data_key: asset_name, expand: false, id: JKSDUP, title: Asset Name, width: 101}
-    - {data_key: category, expand: false, id: VJQQOR, title: Category, width: 92}
-    - {data_key: location, expand: false, id: OJLQEN, title: Location, width: 110}
-    - {data_key: make_brand, expand: false, id: CMWEOP, title: Make/Brand, width: 76}
-    - {data_key: purchase_date, expand: false, id: JLCYPA, title: Purchase Date, width: 90}
-    - {data_key: original_cost, id: RLCWAD, title: Cost, width: '100'}
-    - {data_key: condition, expand: false, id: YXYUAU, title: Condition, width: 77}
-    - {data_key: status, id: WPFWGG, title: Status, width: '100'}
-    - {data_key: '', id: YUPVUV, title: ''}
-    - {data_key: '', id: CUIHJM, title: ''}
-  type: DataGrid
-container: {type: ColumnPanel}
+    text: Next page
+    role: inventory-secondary
+    visible: false
+  layout_properties:
+    grid_position: PAGING,COL003
+container:
+  type: ColumnPanel
+  event_bindings:
+    show: form_show
 is_package: true

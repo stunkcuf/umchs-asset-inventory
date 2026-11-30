@@ -177,3 +177,16 @@ roles:
   name: dense
 - components: [Link]
   name: selected
+
+- {components: [ColumnPanel], name: inventory-shell}
+- {components: [ColumnPanel], name: inventory-hero}
+- {components: [ColumnPanel], name: inventory-card}
+- {components: [Label], name: inventory-hero-title}
+- {components: [Label], name: inventory-section}
+- {components: [Label], name: inventory-item-title}
+- {components: [Label], name: inventory-meta}
+- {components: [Label], name: inventory-status}
+- {components: [Button], name: inventory-primary}
+- {components: [Button, FileLoader], name: inventory-secondary}
+- {components: [Button], name: inventory-danger}
+- {components: [FlowPanel], name: inventory-nav}

@@ -1,30 +1,36 @@
 from ._anvil_designer import RowTemplate1Template
 from anvil import *
-import anvil.users
-import anvil.server
-import anvil.tables as tables
-import anvil.tables.query as q
-from anvil.tables import app_tables
+
 
 class RowTemplate1(RowTemplate1Template):
   def __init__(self, **properties):
     self.init_components(**properties)
+    if not self.item:
+      return
+    asset = self.item
+    location, category = asset['location'], asset['category']
+    self.asset_name.text = asset['asset_name'] or 'Unnamed asset'
+    self.status.text = asset['status'] or 'No status'
+    self.location_category.text = ' · '.join(filter(None, (
+      location['location_name'] if location else 'No location',
+      category['category_name'] if category else 'No category',
+    )))
+    self.identifiers.text = ' · '.join(filter(None, (
+      asset['make_brand'], asset['model'],
+      f"Serial {asset['serial_number']}" if asset['serial_number'] else '',
+    )))
+    self.identifiers.visible = bool(self.identifiers.text)
 
-  @handle("btn_edit", "click")
+  @handle('btn_edit', 'click')
   def btn_edit_click(self, **event_args):
-    """Edit this asset"""
-    # Raise an event to the parent form with the asset item
     self.parent.raise_event('x-edit-asset', asset=self.item)
 
-  @handle("btn_delete", "click")
+  @handle('btn_delete', 'click')
   def btn_delete_click(self, **event_args):
-    """Delete this asset"""
-    confirm = alert(
-      f"Are you sure you want to delete {self.item['asset_name']}?",
-      buttons=[("Delete", True), ("Cancel", False)]
-    )
-
-    if confirm:
-      self.item.delete()
-      alert("Asset deleted!")
-      self.parent.raise_event('x-refresh-data')
+    if confirm(f"Delete {self.asset_name.text} from Asset Inventory?"):
+      try:
+        self.item.delete()
+        self.parent.raise_event('x-refresh-data')
+        Notification('Asset deleted.', style='success').show()
+      except Exception as error:
+        alert(str(error), title='Could not delete asset')

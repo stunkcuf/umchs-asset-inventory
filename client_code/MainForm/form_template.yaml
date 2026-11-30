@@ -1,63 +1,101 @@
 components:
-- components:
-  - components:
-    - layout_properties: {grid_position: 'DBXCSH,XVXHXU'}
-      name: Title
-      properties: {bold: true, font_size: 24, text: UMCHS Asset Inventory System}
-      type: Label
-    - event_bindings: {}
-      layout_properties: {grid_position: 'VKSMAW,WFVHHO'}
-      name: btn_upload_data
-      properties: {text: Upload Initial Data, visible: false}
-      type: Button
-    - event_bindings: {}
-      layout_properties: {grid_position: 'VKSMAW,QIUKED'}
-      name: file_excel_upload
-      properties: {visible: false}
-      type: FileLoader
-    layout_properties: {grid_position: 'GVWEEF,AJTSKB'}
-    name: column_panel_1
-    properties: {}
-    type: ColumnPanel
-  - event_bindings: {}
-    layout_properties: {grid_position: 'IIHZFB,SVFCMY'}
-    name: btn_view_all
-    properties: {text: View All Assets}
-    type: Button
-  - event_bindings: {}
-    layout_properties: {grid_position: 'GOEWIN,ZSKBZS'}
-    name: btn_add_new
-    properties: {text: Add New Asset}
-    type: Button
-  - event_bindings: {}
-    layout_properties: {grid_position: 'AULAME,OBWRGX'}
-    name: btn_search
-    properties: {text: Search Assets}
-    type: Button
-  - event_bindings: {}
-    layout_properties: {grid_position: 'ZYEUKK,STAUJB'}
-    name: btn_reports
-    properties: {text: Reports}
-    type: Button
-  - event_bindings: {}
-    layout_properties: {grid_position: 'LSINQG,DEHUEO'}
-    name: btn_locations
-    properties: {text: Manage Locations}
-    type: Button
-  - event_bindings: {}
-    layout_properties: {grid_position: 'XVDDAT,IPXSTH'}
-    name: btn_categories
-    properties: {text: Manage Categories}
-    type: Button
-  layout_properties: {slot: default}
-  name: content_panel
-  properties: {}
+- name: hero
   type: ColumnPanel
-- layout_properties: {slot: nav-right}
-  name: navbar_links
+  properties:
+    role: inventory-hero
+  components:
+  - name: Title
+    type: Label
+    properties:
+      text: UMCHS Asset Inventory
+      role: inventory-hero-title
+    layout_properties:
+      grid_position: ROW000,COL000
+  layout_properties:
+    grid_position: ROW000,COL000
+- name: btn_sign_in
+  type: Button
+  properties:
+    text: Sign in
+    role: inventory-primary
+    visible: false
+  layout_properties:
+    grid_position: ROW001,COL001
+- name: workspace
+  type: ColumnPanel
   properties: {}
-  type: FlowPanel
+  components:
+  - name: navigation
+    type: FlowPanel
+    properties:
+      role: inventory-nav
+    components:
+    - name: btn_view_all
+      type: Button
+      properties:
+        text: Assets
+        role: inventory-secondary
+      layout_properties: {}
+    - name: btn_add_new
+      type: Button
+      properties:
+        text: Add asset
+        role: inventory-primary
+      layout_properties: {}
+    - name: btn_search
+      type: Button
+      properties:
+        text: Search
+        role: inventory-secondary
+      layout_properties: {}
+    - name: btn_reports
+      type: Button
+      properties:
+        text: Reports
+        role: inventory-secondary
+      layout_properties: {}
+    - name: btn_locations
+      type: Button
+      properties:
+        text: Locations
+        role: inventory-secondary
+      layout_properties: {}
+    - name: btn_categories
+      type: Button
+      properties:
+        text: Categories
+        role: inventory-secondary
+      layout_properties: {}
+    - name: btn_sign_out
+      type: Button
+      properties:
+        text: Sign out
+        role: inventory-secondary
+      layout_properties: {}
+    - name: btn_upload_data
+      type: Button
+      properties:
+        text: Upload Initial Data
+        role: inventory-secondary
+        visible: false
+      layout_properties: {}
+    - name: file_excel_upload
+      type: FileLoader
+      properties:
+        visible: false
+      layout_properties: {}
+    layout_properties:
+      grid_position: ROW000,COL000
+  - name: content_panel
+    type: ColumnPanel
+    properties: {}
+    components: []
+    layout_properties:
+      grid_position: ROW001,COL001
+  layout_properties:
+    grid_position: ROW002,COL002
 container:
-  properties: {html: '@theme:standard-page.html'}
-  type: HtmlTemplate
+  type: ColumnPanel
+  properties:
+    role: inventory-shell
 is_package: true

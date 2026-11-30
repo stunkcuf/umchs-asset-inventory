@@ -8,6 +8,7 @@ from anvil.tables import app_tables
 class ManageCategoriesForm(ManageCategoriesFormTemplate):
   def __init__(self, **properties):
     self.init_components(**properties)
+    self.repeating_panel_categories.set_event_handler('x-refresh-data', self.refresh)
     self.load_categories()
 
   def load_categories(self):
@@ -18,14 +19,9 @@ class ManageCategoriesForm(ManageCategoriesFormTemplate):
   @handle("btn_add_category", "click")
   def btn_add_category_click(self, **event_args):
     """Add new category"""
-    result = alert(
-      content=TextBox(placeholder="Category Name"),
-      title="Add New Category",
-      buttons=[("Save", True), ("Cancel", False)]
-    )
-
-    if result:
-      category_name = result.text
+    name_box = TextBox(placeholder="Category name")
+    if alert(name_box, title="Add category", buttons=[("Save", True), ("Cancel", False)]):
+      category_name = (name_box.text or '').strip()
       if category_name:
         app_tables.asset_categories.add_row(
           category_name=category_name,
@@ -36,7 +32,10 @@ class ManageCategoriesForm(ManageCategoriesFormTemplate):
         alert("Category added!")
         self.load_categories()
 
+  def refresh(self, **event_args):
+    self.load_categories()
+
   @handle("btn_back", "click")
   def btn_back_click(self, **event_args):
     """Go back to main form"""
-    open_form('MainForm')
+    get_open_form().show_assets()

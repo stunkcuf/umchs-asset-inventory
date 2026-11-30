@@ -1,59 +1,48 @@
 components:
-- data_bindings:
-  - {code: 'self.item[''asset_name'']', property: text, writeback: false}
-  layout_properties: {column: JKSDUP}
-  name: lbl_asset_name
-  properties: {}
+- name: asset_name
   type: Label
-- data_bindings:
-  - {code: 'self.item[''category''][''category_name'']', property: text, writeback: false}
-  layout_properties: {column: VJQQOR}
-  name: lbl_category
-  properties: {}
+  properties:
+    text: ''
+    role: inventory-item-title
+  layout_properties:
+    grid_position: TOPROW,COL000
+- name: status
   type: Label
-- data_bindings:
-  - {code: 'self.item[''location''][''location_name'']', property: text, writeback: false}
-  layout_properties: {column: OJLQEN}
-  name: lbl_location
-  properties: {}
+  properties:
+    text: ''
+    role: inventory-status
+  layout_properties:
+    grid_position: TOPROW,COL001
+- name: location_category
   type: Label
-- data_bindings:
-  - {code: 'self.item[''make_brand'']', property: text, writeback: false}
-  layout_properties: {column: CMWEOP}
-  name: lbl_make_brand
-  properties: {text: 'self.item[''make_brand'']'}
+  properties:
+    text: ''
+    role: inventory-meta
+  layout_properties:
+    grid_position: ROW002,COL002
+- name: identifiers
   type: Label
-- data_bindings:
-  - {code: 'self.item[''model'']', property: text, writeback: false}
-  layout_properties: {column: JLCYPA}
-  name: lbl_model
-  properties: {text: 'self.item[''model'']'}
-  type: Label
-- data_bindings:
-  - {code: 'self.item[''original_cost'']', property: text, writeback: false}
-  layout_properties: {column: RLCWAD}
-  name: lbl_cost
-  properties: {text: 'self.item[''original_cost'']'}
-  type: Label
-- data_bindings:
-  - {code: 'self.item[''status'']', property: text, writeback: false}
-  layout_properties: {column: YXYUAU}
-  name: lbl_status
-  properties: {text: 'self.item[''status'']'}
-  type: Label
-- data_bindings:
-  - {code: 'self.item[''purchase_date'']', property: text, writeback: false}
-  layout_properties: {column: WPFWGG}
-  name: lbl_purchase_date
-  properties: {text: 'self.item[''purchase_date'']'}
-  type: Label
-- layout_properties: {column: YUPVUV}
-  name: btn_edit
-  properties: {text: Edit}
+  properties:
+    text: ''
+    role: inventory-meta
+  layout_properties:
+    grid_position: ROW003,COL003
+- name: btn_edit
   type: Button
-- layout_properties: {column: CUIHJM}
-  name: btn_delete
-  properties: {text: Delete}
+  properties:
+    text: Edit
+    role: inventory-secondary
+  layout_properties:
+    grid_position: ACTION,COL004
+- name: btn_delete
   type: Button
-container: {type: DataRowPanel}
+  properties:
+    text: Delete
+    role: inventory-danger
+  layout_properties:
+    grid_position: ACTION,COL005
+container:
+  type: ColumnPanel
+  properties:
+    role: inventory-card
 is_package: true

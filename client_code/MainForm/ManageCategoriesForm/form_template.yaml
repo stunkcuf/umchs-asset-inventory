@@ -1,19 +1,31 @@
 components:
-- layout_properties: {grid_position: 'TSJFVF,GDZGLR'}
+- layout_properties:
+    grid_position: TSJFVF,GDZGLR
   name: lbl_title
-  properties: {bold: true, text: Manage Categories}
+  properties:
+    text: Manage Categories
+    role: inventory-section
   type: Label
-- layout_properties: {grid_position: 'ERAORT,TDGBPP'}
+- layout_properties:
+    grid_position: ERAORT,TDGBPP
   name: btn_add_category
-  properties: {text: Add New Category}
+  properties:
+    text: Add New Category
+    role: inventory-primary
   type: Button
-- layout_properties: {grid_position: 'ERAORT,HOOCZT'}
+- layout_properties:
+    grid_position: ERAORT,HOOCZT
   name: btn_back
-  properties: {text: ← Back}
+  properties:
+    text: Back to assets
+    role: inventory-secondary
   type: Button
-- layout_properties: {grid_position: 'OFEIFX,DMGZZJ'}
+- layout_properties:
+    grid_position: OFEIFX,DMGZZJ
   name: repeating_panel_categories
-  properties: {item_template: MainForm.ManageCategoriesForm.ItemTemplate3}
+  properties:
+    item_template: MainForm.ManageCategoriesForm.ItemTemplate3
   type: RepeatingPanel
-container: {type: ColumnPanel}
+container:
+  type: ColumnPanel
 is_package: true

@@ -1,105 +1,114 @@
 from ._anvil_designer import AssetDetailFormTemplate
 from anvil import *
-import anvil.users
-import anvil.tables as tables
-import anvil.tables.query as q
+import anvil.server
 from anvil.tables import app_tables
+from math import isfinite
+
+
+def optional_number(value, label, integer=False):
+  text = str(value).strip() if value is not None else ''
+  if not text:
+    return None
+  try:
+    number = float(text)
+    if not isfinite(number) or (integer and not number.is_integer()):
+      raise ValueError
+  except ValueError:
+    expected = 'a whole number' if integer else 'a number'
+    raise ValueError(f'{label} must be {expected}.')
+  return int(number) if integer else number
+
 
 class AssetDetailForm(AssetDetailFormTemplate):
   def __init__(self, item=None, **properties):
-    self.item = item
-    self.init_components(**properties)
-    self.load_dropdowns()
+    self.init_components(item=item, **properties)
+    self.loaded = False
+    self.lbl_title.text = 'Edit asset' if item else 'Add asset'
 
-    # Set condition and status dropdown items
-    self.dd_condition.items = ["Good", "Fair", "Poor", "Needs Replacement"]
-    self.dd_status.items = ["In Service", "In Storage", "Retired", "Disposed"]
-
-    if self.item:
-      self.lbl_title.text = "Edit Asset"
-      self.populate_form()
-    else:
-      self.lbl_title.text = "Add New Asset"
-
-  def load_dropdowns(self):
-    """Populate category and location dropdowns"""
-    categories = app_tables.asset_categories.search()
-    self.dd_category.items = [(cat['category_name'], cat) for cat in categories]
-
-    locations = app_tables.locations.search()
-    self.dd_location.items = [(loc['location_name'], loc) for loc in locations]
+  def form_show(self, **event_args):
+    if self.loaded:
+      return
+    try:
+      options = anvil.server.call('inventory_asset_options')
+      self.dd_category.items = [('Select a category', None)] + options['categories']
+      self.dd_location.items = [('Select a location', None)] + options['locations']
+      if self.item:
+        self.populate_form()
+      else:
+        self.dd_status.selected_value = 'In Service'
+        self.txt_quantity.text = '1'
+      self.loaded = True
+      self.btn_save.enabled = True
+      self.load_status.text = ''
+    except Exception as error:
+      self.load_status.text = f'Could not load the asset form. {error}'
 
   def populate_form(self):
-    """Fill form with existing asset data"""
-    self.txt_asset_name.text = self.item['asset_name']
-    self.dd_category.selected_value = self.item['category']
-    self.dd_location.selected_value = self.item['location']
-    self.txt_make_brand.text = self.item['make_brand']
-    self.txt_model.text = self.item['model']
-    self.txt_serial_number.text = self.item['serial_number']
-    self.date_purchase_date.date = self.item['purchase_date']
-    self.txt_purchased_from.text = self.item['purchased_from']
-    self.txt_original_cost.text = self.item['original_cost']
-    self.txt_replacement_cost.text = self.item['current_replacement_cost']
-    self.txt_lifespan.text = self.item['expected_lifespan_years']
-    self.txt_replacement_year.text = self.item['target_replacement_year']
-    self.dd_condition.selected_value = self.item['condition']
-    self.dd_status.selected_value = self.item['status']
-    self.txt_quantity.text = self.item['quantity']
-    self.txt_notes.text = self.item['notes']
+    item = self.item
+    for component, field in (
+      (self.txt_asset_name, 'asset_name'), (self.txt_make_brand, 'make_brand'),
+      (self.txt_model, 'model'), (self.txt_serial_number, 'serial_number'),
+      (self.txt_purchased_from, 'purchased_from'), (self.txt_original_cost, 'original_cost'),
+      (self.txt_replacement_cost, 'current_replacement_cost'), (self.txt_lifespan, 'expected_lifespan_years'),
+      (self.txt_replacement_year, 'target_replacement_year'), (self.txt_quantity, 'quantity'),
+      (self.txt_notes, 'notes'),
+    ):
+      component.text = '' if item[field] is None else str(item[field])
+    self.dd_category.selected_value = item['category']
+    self.dd_location.selected_value = item['location']
+    self.dd_condition.selected_value = item['condition']
+    self.dd_status.selected_value = item['status']
+    self.date_purchase_date.date = item['purchase_date']
+    self.view_photo.visible = bool(item['photo'])
+    self.file_photo.text = 'Replace photo' if item['photo'] else 'Attach photo'
 
-    if self.item['photo']:
-      self.img_photo.source = self.item['photo']
-      self.img_photo.visible = True
+  @handle('view_photo', 'click')
+  def view_photo_click(self, **event_args):
+    photo = self.file_photo.file or (self.item['photo'] if self.item else None)
+    if photo:
+      alert(Image(source=photo, height=430, display_mode='shrink_to_fit'),
+            title='Asset photo', large=True, buttons=[('Close', None)])
 
-  @handle("btn_save", "click")
+  @handle('file_photo', 'change')
+  def photo_changed(self, file, **event_args):
+    self.view_photo.visible = bool(file or (self.item and self.item['photo']))
+
+  @handle('btn_save', 'click')
   def btn_save_click(self, **event_args):
-    """This method is called when btn_save is clicked"""
-    if not self.txt_asset_name.text:
-      alert("Asset name is required!")
+    name = (self.txt_asset_name.text or '').strip()
+    if not all((name, self.dd_category.selected_value, self.dd_location.selected_value)):
+      alert('Enter an asset name and choose a category and location.')
       return
-    if not self.dd_category.selected_value:
-      alert("Category is required!")
+    self.btn_save.enabled = False
+    try:
+      quantity = optional_number(self.txt_quantity.text, 'Quantity', integer=True)
+      data = {
+        'asset_name': name, 'category': self.dd_category.selected_value,
+        'location': self.dd_location.selected_value, 'make_brand': self.txt_make_brand.text,
+        'model': self.txt_model.text, 'serial_number': self.txt_serial_number.text,
+        'purchase_date': self.date_purchase_date.date, 'purchased_from': self.txt_purchased_from.text,
+        'original_cost': optional_number(self.txt_original_cost.text, 'Original cost'),
+        'current_replacement_cost': optional_number(self.txt_replacement_cost.text, 'Replacement cost'),
+        'expected_lifespan_years': optional_number(self.txt_lifespan.text, 'Expected lifespan'),
+        'target_replacement_year': optional_number(self.txt_replacement_year.text, 'Replacement year', integer=True),
+        'condition': self.dd_condition.selected_value, 'status': self.dd_status.selected_value,
+        'quantity': quantity if quantity is not None else (self.item['quantity'] if self.item else 1),
+        'notes': self.txt_notes.text,
+      }
+      if self.file_photo.file:
+        data['photo'] = self.file_photo.file
+      if self.item:
+        self.item.update(**data)
+      else:
+        app_tables.assets.add_row(**data)
+    except Exception as error:
+      alert(str(error), title='Could not save asset')
       return
-    if not self.dd_location.selected_value:
-      alert("Location is required!")
-      return
+    finally:
+      self.btn_save.enabled = True
+    Notification('Asset saved.', style='success').show()
+    get_open_form().show_assets()
 
-    data = {
-      'asset_name': self.txt_asset_name.text,
-      'category': self.dd_category.selected_value,
-      'location': self.dd_location.selected_value,
-      'make_brand': self.txt_make_brand.text,
-      'model': self.txt_model.text,
-      'serial_number': self.txt_serial_number.text,
-      'purchase_date': self.date_purchase_date.date,
-      'purchased_from': self.txt_purchased_from.text,
-      'original_cost': self.txt_original_cost.text,
-      'current_replacement_cost': self.txt_replacement_cost.text,
-      'expected_lifespan_years': self.txt_lifespan.text,
-      'target_replacement_year': self.txt_replacement_year.text,
-      'condition': self.dd_condition.selected_value,
-      'status': self.dd_status.selected_value,
-      'quantity': self.txt_quantity.text or 1,
-      'notes': self.txt_notes.text,
-      'photo': self.file_photo.file
-    }
-
-    if self.item:
-      self.item.update(**data)
-      alert("Asset updated successfully!")
-    else:
-      app_tables.assets.add_row(**data)
-      alert("Asset added successfully!")
-
-    self.btn_cancel_click()
-
-  @handle("btn_cancel", "click")
+  @handle('btn_cancel', 'click')
   def btn_cancel_click(self, **event_args):
-    """This method is called when btn_cancel is clicked"""
-    open_form('MainForm')
-
-  @handle("img_photo", "change")
-  def img_photo_change(self, file, **event_args):
-    """This method is called when a new file is loaded into this FileLoader"""
-    pass
+    get_open_form().show_assets()

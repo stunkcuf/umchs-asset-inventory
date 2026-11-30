@@ -1,90 +1,399 @@
 components:
-- layout_properties: {grid_position: 'PLUQRN,GHIJPU'}
-  name: lbl_title
-  properties: {font_size: 20, text: Asset Details}
+- name: lbl_title
   type: Label
-- layout_properties: {grid_position: 'SOBPJU,REFCIN'}
-  name: txt_asset_name
-  properties: {placeholder: Asset Name}
-  type: TextBox
-- layout_properties: {grid_position: 'LYLQFJ,DGEFVU'}
-  name: dd_category
   properties:
-    items: [Category]
-  type: DropDown
-- layout_properties: {grid_position: 'LYLQFJ,UJLOGB'}
-  name: dd_location
+    text: Asset details
+    role: inventory-section
+  layout_properties:
+    grid_position: ROW000,COL000
+- name: load_status
+  type: Label
   properties:
-    items: [Location]
-  type: DropDown
-- layout_properties: {grid_position: 'KJNFNR,AFFLGF'}
-  name: txt_make_brand
-  properties: {placeholder: Make/Brand}
-  type: TextBox
-- layout_properties: {grid_position: 'DTETKE,VJXOEF'}
-  name: txt_model
-  properties: {placeholder: Model}
-  type: TextBox
-- layout_properties: {grid_position: 'GXGRXR,RHTSAM'}
-  name: txt_serial_number
-  properties: {placeholder: 'Serial #'}
-  type: TextBox
-- layout_properties: {grid_position: 'EWJBNL,TIZWXL'}
-  name: date_purchase_date
-  properties: {placeholder: Purchase Date}
-  type: DatePicker
-- layout_properties: {grid_position: 'MOZOYY,FPHVUV'}
-  name: txt_purchased_from
-  properties: {placeholder: Purchased From (Vendor)}
-  type: TextBox
-- layout_properties: {grid_position: 'ROJJEP,QJSCGY'}
-  name: txt_original_cost
-  properties: {placeholder: Original Cost}
-  type: TextBox
-- layout_properties: {grid_position: 'RBALAU,YUBSOV'}
-  name: txt_replacement_cost
-  properties: {placeholder: Current Replacement Cost}
-  type: TextBox
-- layout_properties: {grid_position: 'BJWKXE,JRDVCM'}
-  name: txt_lifespan
-  properties: {placeholder: Expected Lifespan (years)}
-  type: TextBox
-- layout_properties: {grid_position: 'YPJVRN,JHEDML'}
-  name: txt_replacement_year
-  properties: {placeholder: Target Replacement Year}
-  type: TextBox
-- layout_properties: {grid_position: 'GGRWYR,IJVHPH'}
-  name: dd_condition
+    text: "Loading asset form\u2026"
+    role: inventory-meta
+  layout_properties:
+    grid_position: ROW001,COL001
+- name: asset_identity
+  type: ColumnPanel
   properties:
-    items: ['["Good", "Fair", "Poor", "Needs Replacement"]']
-  type: DropDown
-- layout_properties: {grid_position: 'GGRWYR,FLYUGH'}
-  name: dd_status
+    role: inventory-card
+  components:
+  - name: asset_identity_title
+    type: Label
+    properties:
+      text: Asset information
+      role: inventory-item-title
+    layout_properties:
+      grid_position: ROW000,COL000
+  - name: field_txt_asset_name
+    type: ColumnPanel
+    properties: {}
+    components:
+    - name: label_txt_asset_name
+      type: Label
+      properties:
+        text: Asset name
+        role: inventory-meta
+      layout_properties:
+        grid_position: ROW000,COL000
+    - name: txt_asset_name
+      type: TextBox
+      properties:
+        role: outlined
+      layout_properties:
+        grid_position: ROW001,COL001
+    layout_properties:
+      grid_position: PAIR00,COL001
+  - name: field_dd_category
+    type: ColumnPanel
+    properties: {}
+    components:
+    - name: label_dd_category
+      type: Label
+      properties:
+        text: Category
+        role: inventory-meta
+      layout_properties:
+        grid_position: ROW000,COL000
+    - name: dd_category
+      type: DropDown
+      properties:
+        role: outlined
+      layout_properties:
+        grid_position: ROW001,COL001
+    layout_properties:
+      grid_position: PAIR00,COL002
+  - name: field_dd_location
+    type: ColumnPanel
+    properties: {}
+    components:
+    - name: label_dd_location
+      type: Label
+      properties:
+        text: Location
+        role: inventory-meta
+      layout_properties:
+        grid_position: ROW000,COL000
+    - name: dd_location
+      type: DropDown
+      properties:
+        role: outlined
+      layout_properties:
+        grid_position: ROW001,COL001
+    layout_properties:
+      grid_position: PAIR01,COL003
+  - name: field_txt_make_brand
+    type: ColumnPanel
+    properties: {}
+    components:
+    - name: label_txt_make_brand
+      type: Label
+      properties:
+        text: Manufacturer
+        role: inventory-meta
+      layout_properties:
+        grid_position: ROW000,COL000
+    - name: txt_make_brand
+      type: TextBox
+      properties:
+        role: outlined
+      layout_properties:
+        grid_position: ROW001,COL001
+    layout_properties:
+      grid_position: PAIR01,COL004
+  - name: field_txt_model
+    type: ColumnPanel
+    properties: {}
+    components:
+    - name: label_txt_model
+      type: Label
+      properties:
+        text: Model
+        role: inventory-meta
+      layout_properties:
+        grid_position: ROW000,COL000
+    - name: txt_model
+      type: TextBox
+      properties:
+        role: outlined
+      layout_properties:
+        grid_position: ROW001,COL001
+    layout_properties:
+      grid_position: PAIR02,COL005
+  - name: field_txt_serial_number
+    type: ColumnPanel
+    properties: {}
+    components:
+    - name: label_txt_serial_number
+      type: Label
+      properties:
+        text: Serial number
+        role: inventory-meta
+      layout_properties:
+        grid_position: ROW000,COL000
+    - name: txt_serial_number
+      type: TextBox
+      properties:
+        role: outlined
+      layout_properties:
+        grid_position: ROW001,COL001
+    layout_properties:
+      grid_position: PAIR02,COL006
+  - name: field_txt_quantity
+    type: ColumnPanel
+    properties: {}
+    components:
+    - name: label_txt_quantity
+      type: Label
+      properties:
+        text: Quantity
+        role: inventory-meta
+      layout_properties:
+        grid_position: ROW000,COL000
+    - name: txt_quantity
+      type: TextBox
+      properties:
+        role: outlined
+      layout_properties:
+        grid_position: ROW001,COL001
+    layout_properties:
+      grid_position: PAIR03,COL007
+  - name: field_dd_condition
+    type: ColumnPanel
+    properties: {}
+    components:
+    - name: label_dd_condition
+      type: Label
+      properties:
+        text: Condition
+        role: inventory-meta
+      layout_properties:
+        grid_position: ROW000,COL000
+    - name: dd_condition
+      type: DropDown
+      properties:
+        role: outlined
+        items:
+        - - Select condition
+          - null
+        - Good
+        - Fair
+        - Poor
+        - Needs Replacement
+      layout_properties:
+        grid_position: ROW001,COL001
+    layout_properties:
+      grid_position: PAIR03,COL008
+  - name: field_dd_status
+    type: ColumnPanel
+    properties: {}
+    components:
+    - name: label_dd_status
+      type: Label
+      properties:
+        text: Status
+        role: inventory-meta
+      layout_properties:
+        grid_position: ROW000,COL000
+    - name: dd_status
+      type: DropDown
+      properties:
+        role: outlined
+        items:
+        - - Select status
+          - null
+        - In Service
+        - In Storage
+        - Retired
+        - Disposed
+      layout_properties:
+        grid_position: ROW001,COL001
+    layout_properties:
+      grid_position: PAIR04,COL009
+  layout_properties:
+    grid_position: ROW002,COL002
+- name: asset_purchase
+  type: ColumnPanel
   properties:
-    items: ['["In Service", "In Storage", "Retired", "Disposed"]']
-  type: DropDown
-- layout_properties: {grid_position: 'FTGGSX,ZXXAUR'}
-  name: txt_quantity
-  properties: {placeholder: Quantity}
-  type: TextBox
-- layout_properties: {grid_position: 'GODIUI,GRBEVG'}
-  name: txt_notes
-  properties: {text: Notes}
-  type: TextArea
-- event_bindings: {}
-  layout_properties: {grid_position: 'XDFLXY,FGACUY'}
-  name: btn_cancel
-  properties: {icon: '', text: Cancel}
+    role: inventory-card
+  components:
+  - name: asset_purchase_title
+    type: Label
+    properties:
+      text: Purchase and replacement
+      role: inventory-item-title
+    layout_properties:
+      grid_position: ROW000,COL000
+  - name: field_date_purchase_date
+    type: ColumnPanel
+    properties: {}
+    components:
+    - name: label_date_purchase_date
+      type: Label
+      properties:
+        text: Purchase date
+        role: inventory-meta
+      layout_properties:
+        grid_position: ROW000,COL000
+    - name: date_purchase_date
+      type: DatePicker
+      properties:
+        role: outlined
+      layout_properties:
+        grid_position: ROW001,COL001
+    layout_properties:
+      grid_position: PAIR00,COL001
+  - name: field_txt_purchased_from
+    type: ColumnPanel
+    properties: {}
+    components:
+    - name: label_txt_purchased_from
+      type: Label
+      properties:
+        text: Supplier
+        role: inventory-meta
+      layout_properties:
+        grid_position: ROW000,COL000
+    - name: txt_purchased_from
+      type: TextBox
+      properties:
+        role: outlined
+      layout_properties:
+        grid_position: ROW001,COL001
+    layout_properties:
+      grid_position: PAIR00,COL002
+  - name: field_txt_original_cost
+    type: ColumnPanel
+    properties: {}
+    components:
+    - name: label_txt_original_cost
+      type: Label
+      properties:
+        text: Original cost
+        role: inventory-meta
+      layout_properties:
+        grid_position: ROW000,COL000
+    - name: txt_original_cost
+      type: TextBox
+      properties:
+        role: outlined
+      layout_properties:
+        grid_position: ROW001,COL001
+    layout_properties:
+      grid_position: PAIR01,COL003
+  - name: field_txt_replacement_cost
+    type: ColumnPanel
+    properties: {}
+    components:
+    - name: label_txt_replacement_cost
+      type: Label
+      properties:
+        text: Replacement cost
+        role: inventory-meta
+      layout_properties:
+        grid_position: ROW000,COL000
+    - name: txt_replacement_cost
+      type: TextBox
+      properties:
+        role: outlined
+      layout_properties:
+        grid_position: ROW001,COL001
+    layout_properties:
+      grid_position: PAIR01,COL004
+  - name: field_txt_lifespan
+    type: ColumnPanel
+    properties: {}
+    components:
+    - name: label_txt_lifespan
+      type: Label
+      properties:
+        text: Expected lifespan in years
+        role: inventory-meta
+      layout_properties:
+        grid_position: ROW000,COL000
+    - name: txt_lifespan
+      type: TextBox
+      properties:
+        role: outlined
+      layout_properties:
+        grid_position: ROW001,COL001
+    layout_properties:
+      grid_position: PAIR02,COL005
+  - name: field_txt_replacement_year
+    type: ColumnPanel
+    properties: {}
+    components:
+    - name: label_txt_replacement_year
+      type: Label
+      properties:
+        text: Target replacement year
+        role: inventory-meta
+      layout_properties:
+        grid_position: ROW000,COL000
+    - name: txt_replacement_year
+      type: TextBox
+      properties:
+        role: outlined
+      layout_properties:
+        grid_position: ROW001,COL001
+    layout_properties:
+      grid_position: PAIR02,COL006
+  layout_properties:
+    grid_position: ROW003,COL003
+- name: notes_card
+  type: ColumnPanel
+  properties:
+    role: inventory-card
+  components:
+  - name: notes_title
+    type: Label
+    properties:
+      text: Notes and photo
+      role: inventory-item-title
+    layout_properties:
+      grid_position: ROW000,COL000
+  - name: txt_notes
+    type: TextArea
+    properties:
+      role: outlined
+      height: 100
+    layout_properties:
+      grid_position: ROW001,COL001
+  - name: file_photo
+    type: FileLoader
+    properties:
+      text: Attach photo
+      role: inventory-secondary
+      file_types: image/*
+    layout_properties:
+      grid_position: PHOTOS,COL002
+  - name: view_photo
+    type: Button
+    properties:
+      text: View photo
+      role: inventory-secondary
+      visible: false
+    layout_properties:
+      grid_position: PHOTOS,COL003
+  layout_properties:
+    grid_position: ROW004,COL004
+- name: btn_cancel
   type: Button
-- event_bindings: {}
-  layout_properties: {grid_position: 'XDFLXY,THBXZI'}
-  name: img_photo
-  properties: {file_types: image/*, multiple: true}
-  type: FileLoader
-- event_bindings: {}
-  layout_properties: {grid_position: 'XDFLXY,KVZAWH'}
-  name: btn_save
-  properties: {icon: 'fa:save', text: Save}
+  properties:
+    text: Cancel
+    role: inventory-secondary
+  layout_properties:
+    grid_position: ACTION,COL005
+- name: btn_save
   type: Button
-container: {type: ColumnPanel}
+  properties:
+    text: Save asset
+    role: inventory-primary
+    enabled: false
+  layout_properties:
+    grid_position: ACTION,COL006
+container:
+  type: ColumnPanel
+  event_bindings:
+    show: form_show
 is_package: true
