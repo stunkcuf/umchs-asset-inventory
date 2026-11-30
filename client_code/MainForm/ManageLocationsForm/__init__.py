@@ -8,6 +8,7 @@ from anvil.tables import app_tables
 class ManageLocationsForm(ManageLocationsFormTemplate):
   def __init__(self, **properties):
     self.init_components(**properties)
+    self.repeating_panel_locations.set_event_handler('x-refresh-data', self.refresh)
     self.load_locations()
 
   def load_locations(self):
@@ -18,14 +19,9 @@ class ManageLocationsForm(ManageLocationsFormTemplate):
   @handle("btn_add_location", "click")
   def btn_add_location_click(self, **event_args):
     """Add new location"""
-    result = alert(
-      content=TextBox(placeholder="Location Name"),
-      title="Add New Location",
-      buttons=[("Save", True), ("Cancel", False)]
-    )
-
-    if result:
-      location_name = result.text
+    name_box = TextBox(placeholder="Location name")
+    if alert(name_box, title="Add location", buttons=[("Save", True), ("Cancel", False)]):
+      location_name = (name_box.text or '').strip()
       if location_name:
         app_tables.locations.add_row(
           location_name=location_name,
@@ -35,7 +31,10 @@ class ManageLocationsForm(ManageLocationsFormTemplate):
         alert("Location added!")
         self.load_locations()
 
+  def refresh(self, **event_args):
+    self.load_locations()
+
   @handle("btn_back", "click")
   def btn_back_click(self, **event_args):
     """Go back to main form"""
-    open_form('MainForm')
+    get_open_form().show_assets()

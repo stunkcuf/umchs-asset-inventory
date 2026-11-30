@@ -1,80 +1,67 @@
 from ._anvil_designer import MainFormTemplate
 from anvil import *
 import anvil.users
-import anvil.tables as tables
-import anvil.tables.query as q
-from anvil.tables import app_tables
 import anvil.server
 import time
+
 
 class MainForm(MainFormTemplate):
   def __init__(self, **properties):
     self.init_components(**properties)
-
-    # ════════════════════════════════════════════════════════════
-    # FORCE LOGIN CHECK - ADD THIS SECTION
-    # ════════════════════════════════════════════════════════════
-    user = anvil.users.get_user()
-
-    if not user:
-      # Show login dialog
-      anvil.users.login_with_form()
-      user = anvil.users.get_user()
-
-      # If they cancelled login, show error and stop
-      if not user:
-        alert("You must log in to access Asset Inventory")
-        return
-
-    # User is logged in - show welcome message (optional)
-    print(f"User logged in: {user['email']}")
-    # ════════════════════════════════════════════════════════════
-    # END LOGIN CHECK
-    # ════════════════════════════════════════════════════════════
-
     self.upload_task_id = None
+    self.user = anvil.users.get_user() or anvil.users.login_with_form()
+    self.workspace.visible = bool(self.user)
+    self.btn_sign_in.visible = not self.user
+    if self.user:
+      self.show_assets()
 
-  @handle("btn_view_all", "click")
+  def show_screen(self, screen, **properties):
+    self.content_panel.clear()
+    self.content_panel.add_component(screen(**properties))
+
+  def show_assets(self, focus_search=False):
+    from .AssetListForm import AssetListForm
+    self.show_screen(AssetListForm, focus_search=focus_search)
+
+  @handle('btn_view_all', 'click')
   def btn_view_all_click(self, **event_args):
-    """This method is called when btn_view_all is clicked"""
-    from AssetListForm import AssetListForm
-    self.content_panel.clear()
-    self.content_panel.add_component(AssetListForm())
+    self.show_assets()
 
-  @handle("btn_add_new", "click")
+  @handle('btn_add_new', 'click')
   def btn_add_new_click(self, **event_args):
-    """This method is called when btn_add_new is clicked"""
-    from AssetDetailForm import AssetDetailForm
-    self.content_panel.clear()
-    self.content_panel.add_component(AssetDetailForm(item=None))
+    from .AssetDetailForm import AssetDetailForm
+    self.show_screen(AssetDetailForm)
 
-  @handle("btn_search", "click")
+  @handle('btn_search', 'click')
   def btn_search_click(self, **event_args):
-    """This method is called when btn_search is clicked"""
-    from SearchForm import SearchForm
-    self.content_panel.clear()
-    self.content_panel.add_component(SearchForm())
+    self.show_assets(focus_search=True)
 
-  @handle("btn_reports", "click")
+  @handle('btn_reports', 'click')
   def btn_reports_click(self, **event_args):
-    """This method is called when btn_reports is clicked"""
-    from ReportsForm import ReportsForm
-    self.content_panel.clear()
-    self.content_panel.add_component(ReportsForm())
+    from .ReportsForm import ReportsForm
+    self.show_screen(ReportsForm)
 
-  @handle("btn_locations", "click")
+  @handle('btn_locations', 'click')
   def btn_locations_click(self, **event_args):
-    """This method is called when btn_locations is clicked"""
-    from ManageLocationsForm import ManageLocationsForm
-    self.content_panel.clear()
-    self.content_panel.add_component(ManageLocationsForm())
+    from .ManageLocationsForm import ManageLocationsForm
+    self.show_screen(ManageLocationsForm)
 
-  @handle("btn_categories", "click")
+  @handle('btn_categories', 'click')
   def btn_categories_click(self, **event_args):
-    """This method is called when btn_categories is clicked"""
-    from ManageCategoriesForm import ManageCategoriesForm
+    from .ManageCategoriesForm import ManageCategoriesForm
+    self.show_screen(ManageCategoriesForm)
+
+  @handle('btn_sign_in', 'click')
+  def sign_in_click(self, **event_args):
+    open_form('MainForm')
+
+  @handle('btn_sign_out', 'click')
+  def sign_out_click(self, **event_args):
     self.content_panel.clear()
-    self.content_panel.add_component(ManageCategoriesForm())
+    self.workspace.visible = False
+    anvil.users.logout()
+    self.user = None
+    self.btn_sign_in.visible = True
 
   @handle("btn_upload_data", "click")
   def btn_upload_data_click(self, **event_args):

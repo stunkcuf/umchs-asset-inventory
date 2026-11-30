@@ -5,6 +5,10 @@ import anvil.tables as tables
 import anvil.tables.query as q
 from anvil.tables import app_tables
 
+def location_name(asset):
+  return asset['location']['location_name'] if asset['location'] else 'No location'
+
+
 class ReportsForm(ReportsFormTemplate):
   def __init__(self, **properties):
     self.init_components(**properties)
@@ -27,11 +31,11 @@ class ReportsForm(ReportsFormTemplate):
       total_cost += cost
 
       # By location
-      loc_name = asset['location']['location_name']
+      loc_name = location_name(asset)
       location_totals[loc_name] = location_totals.get(loc_name, 0) + cost
 
       # By category
-      cat_name = asset['category']['category_name']
+      cat_name = (asset['category']['category_name'] if asset['category'] else 'No category')
       category_totals[cat_name] = category_totals.get(cat_name, 0) + cost
 
     # Display report
@@ -101,7 +105,7 @@ class ReportsForm(ReportsFormTemplate):
       if asset['purchase_date']:
         purchase_year = asset['purchase_date'].year
         age = current_year - purchase_year
-        lifespan = asset['expected_lifespan_years'] or asset['category']['typical_lifespan_years']
+        lifespan = asset['expected_lifespan_years'] or (asset['category']['typical_lifespan_years'] if asset['category'] else None)
 
         if lifespan:
           remaining = lifespan - age
@@ -110,7 +114,7 @@ class ReportsForm(ReportsFormTemplate):
             'age': age,
             'lifespan': lifespan,
             'remaining': remaining,
-            'location': asset['location']['location_name']
+            'location': location_name(asset)
           })
 
     # Sort by remaining years (lowest first)
@@ -150,7 +154,7 @@ class ReportsForm(ReportsFormTemplate):
   @handle("btn_back", "click")
   def btn_back_click(self, **event_args):
     """This method is called when btn_back is clicked"""
-    open_form('MainForm')
+    get_open_form().show_assets()
 
   @handle("btn_data_quality", "click")
   def btn_data_quality_click(self, **event_args):
@@ -184,7 +188,7 @@ class ReportsForm(ReportsFormTemplate):
       self.report_panel.add_component(section_label)
 
       for asset in missing_cost[:20]:  # Show first 20
-        link = Link(text=f"• {asset['asset_name']} at {asset['location']['location_name']}", 
+        link = Link(text=f"• {asset['asset_name']} at {location_name(asset)}",
                     tag=asset)
         link.set_event_handler('click', self.edit_asset_from_report)
         self.report_panel.add_component(link)
@@ -195,7 +199,7 @@ class ReportsForm(ReportsFormTemplate):
       self.report_panel.add_component(section_label)
 
       for asset in missing_purchase_date[:20]:
-        link = Link(text=f"• {asset['asset_name']} at {asset['location']['location_name']}", 
+        link = Link(text=f"• {asset['asset_name']} at {location_name(asset)}",
                     tag=asset)
         link.set_event_handler('click', self.edit_asset_from_report)
         self.report_panel.add_component(link)
@@ -206,7 +210,7 @@ class ReportsForm(ReportsFormTemplate):
       self.report_panel.add_component(section_label)
 
       for asset in missing_replacement_year[:20]:
-        link = Link(text=f"• {asset['asset_name']} at {asset['location']['location_name']}", 
+        link = Link(text=f"• {asset['asset_name']} at {location_name(asset)}",
                     tag=asset)
         link.set_event_handler('click', self.edit_asset_from_report)
         self.report_panel.add_component(link)
@@ -217,7 +221,7 @@ class ReportsForm(ReportsFormTemplate):
       self.report_panel.add_component(section_label)
 
       for asset in missing_make[:20]:
-        link = Link(text=f"• {asset['asset_name']} at {asset['location']['location_name']}", 
+        link = Link(text=f"• {asset['asset_name']} at {location_name(asset)}",
                     tag=asset)
         link.set_event_handler('click', self.edit_asset_from_report)
         self.report_panel.add_component(link)
@@ -226,5 +230,4 @@ class ReportsForm(ReportsFormTemplate):
     """Open edit form for the clicked asset"""
     asset = sender.tag
     from ..AssetDetailForm import AssetDetailForm
-    get_open_form().content_panel.clear()
-    get_open_form().content_panel.add_component(AssetDetailForm(item=asset))
+    get_open_form().show_screen(AssetDetailForm, item=asset)

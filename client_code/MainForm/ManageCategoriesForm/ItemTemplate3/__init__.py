@@ -12,19 +12,18 @@ class ItemTemplate3(ItemTemplate3Template):
   @handle("btn_edit", "click")
   def btn_edit_click(self, **event_args):
     """Edit this category"""
-    result = alert(
-      content=TextBox(placeholder="Typical Lifespan (years)", text=str(self.item['typical_lifespan_years'] or '')),
-      title=f"Edit {self.item['category_name']}",
-      buttons=[("Save", True), ("Cancel", False)]
-    )
-  
-    if result:
+    current = self.item['typical_lifespan_years']
+    lifespan = TextBox(placeholder='Typical lifespan in years', text='' if current is None else str(current))
+    if alert(lifespan, title=f"Edit {self.item['category_name']}", buttons=[('Save', True), ('Cancel', False)]):
       try:
-        new_lifespan = int(result.text)
-        self.item['typical_lifespan_years'] = new_lifespan
-        alert("Lifespan updated!")
-      except:
-        alert("Please enter a valid number")
+        years = float(lifespan.text)
+        if not years.is_integer() or years < 0:
+          raise ValueError
+      except (TypeError, ValueError):
+        alert('Enter a nonnegative whole number of years.')
+        return
+      self.item['typical_lifespan_years'] = int(years)
+      self.parent.raise_event('x-refresh-data')
 
   @handle("btn_delete", "click")
   def btn_delete_click(self, **event_args):
