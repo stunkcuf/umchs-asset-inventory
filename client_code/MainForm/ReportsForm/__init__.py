@@ -196,24 +196,27 @@ class ReportsForm(ReportsFormTemplate):
 
   @handle("btn_location_inventory", "click")
   def btn_location_inventory_click(self, **event_args):
-    """Complete asset list by location"""
+    """List current assets that meet the minimum purchase cost."""
     self.report_panel.clear()
 
-    locations = app_tables.locations.search(status="Active")
+    minimum_cost = 5000
+    lines = ['Location Inventory Report', f'Whole-asset purchase cost of ${minimum_cost:,.0f} or more']
+    found = False
+    for location in app_tables.locations.search(status='Active'):
+      assets = []
+      for asset in app_tables.assets.search(location=location):
+        cost = asset['original_cost']
+        if cost is not None and cost >= minimum_cost and not retired_or_disposed(asset):
+          assets.append((asset['asset_name'] or 'Unnamed asset', cost))
+      if assets:
+        found = True
+        lines.extend(('', f"{location['location_name']} · {len(assets)} assets"))
+        for name, cost in assets:
+          lines.append(f'  • {name} · ${cost:,.2f}')
 
-    report_text = "LOCATION INVENTORY REPORT\nActive locations with current inventory\n"
-
-    for location in locations:
-      assets = [asset for asset in app_tables.assets.search(location=location) if not retired_or_disposed(asset)]
-      asset_count = len(assets)
-
-      report_text += f"\n{location['location_name']}: {asset_count} assets\n"
-
-      for asset in assets:
-        report_text += f"  • {asset['asset_name']}\n"
-
-    lbl_report = Label(text=report_text, align="left", role="inventory-report")
-    self.report_panel.add_component(lbl_report)
+    if not found:
+      lines.extend(('', 'No current assets at active locations meet the purchase-cost minimum.'))
+    self.report_panel.add_component(Label(text='\n'.join(lines), align='left', role='inventory-report'))
 
   @handle("btn_back", "click")
   def btn_back_click(self, **event_args):
