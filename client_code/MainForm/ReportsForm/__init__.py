@@ -125,6 +125,34 @@ class ReportsForm(ReportsFormTemplate):
       rows.append(f"{forecast['later']} assets are due after the forecast period.")
     output.text = '\n'.join(rows)
 
+  @handle('btn_repair_spending', 'click')
+  def repair_spending_click(self, **event_args):
+    from datetime import date
+
+    year = TextBox(text=str(date.today().year), placeholder='Calendar year')
+    if not alert(year, title='Repair spending by year', buttons=[('Cancel', False), ('Run report', True)]):
+      return
+    try:
+      selected_year = int(year.text)
+      rows = anvil.server.call('inventory_repair_spending', selected_year)
+    except Exception as error:
+      alert(str(error), title='Could not load repair spending')
+      return
+    self.report_panel.clear()
+    total = sum(row['total'] for row in rows)
+    count = sum(row['count'] for row in rows)
+    missing = sum(row['unknown'] for row in rows)
+    self.report_panel.add_component(Label(text=f'Repair spending · {selected_year}', role='inventory-section'))
+    self.report_panel.add_component(Label(
+      text=f'${total:,.2f} in known costs · {count} repairs · {missing} without a cost', bold=True
+    ))
+    if not rows:
+      self.report_panel.add_component(Label(text='No repairs recorded for this year.'))
+    for row in rows:
+      self.report_panel.add_component(Label(
+        text=f"{row['location']} · ${row['total']:,.2f} · {row['count']} repairs · {row['unknown']} without a cost"
+      ))
+
   @handle("btn_aging_report", "click")
   def btn_aging_report_click(self, **event_args):
     """Show asset age and remaining lifespan"""

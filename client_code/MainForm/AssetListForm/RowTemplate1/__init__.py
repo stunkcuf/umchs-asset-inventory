@@ -1,5 +1,6 @@
 from ._anvil_designer import RowTemplate1Template
 from anvil import *
+import anvil.server
 
 
 class RowTemplate1(RowTemplate1Template):
@@ -29,7 +30,7 @@ class RowTemplate1(RowTemplate1Template):
   def btn_delete_click(self, **event_args):
     if confirm(f"Delete {self.asset_name.text} from Asset Inventory?"):
       try:
-        self.item.delete()
+        anvil.server.call('delete_asset_without_repairs', self.item.get_id())
         self.parent.raise_event('x-refresh-data')
         Notification('Asset deleted.', style='success').show()
       except Exception as error:

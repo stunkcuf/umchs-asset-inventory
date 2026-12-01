@@ -20,6 +20,17 @@ db_schema:
       type: number
     server: full
     title: asset_categories
+  asset_repairs:
+    client: none
+    columns:
+    - {name: asset, target: assets, type: link_single}
+    - {name: repair_date, type: date}
+    - {name: description, type: string}
+    - {name: cost, type: number}
+    - {name: work_order, type: string}
+    - {name: location_name, type: string}
+    server: full
+    title: asset_repairs
   assets:
     client: full
     columns:
