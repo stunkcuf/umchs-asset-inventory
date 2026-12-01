@@ -897,3 +897,5 @@ https://stackoverflow.com/questions/30533055/calculating-shadow-values-for-all-m
     width: auto !important;
   }
 }
+
+.anvil-role-inventory-report { white-space: pre-wrap; line-height: 1.65; }

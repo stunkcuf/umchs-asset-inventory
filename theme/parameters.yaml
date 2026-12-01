@@ -190,3 +190,4 @@ roles:
 - {components: [Button, FileLoader], name: inventory-secondary}
 - {components: [Button], name: inventory-danger}
 - {components: [FlowPanel], name: inventory-nav}
+- {components: [Label], name: inventory-report}
