@@ -5,6 +5,7 @@ import io
 
 import anvil
 import anvil.server
+import anvil.tables as tables
 import anvil.users
 from anvil.tables import app_tables
 
@@ -82,3 +83,22 @@ def inventory_assets_csv(location=None, category=None, status=None, term=''):
       linked_name(asset, 'category', 'category_name'), '', '',
     ))
   return anvil.BlobMedia('text/csv', output.getvalue().encode('utf-8-sig'), name='assets.csv')
+
+
+@anvil.server.callable
+@tables.in_transaction
+def delete_inventory_reference(kind, row_id):
+  require_user()
+  references = {
+    'location': (app_tables.locations, 'location'),
+    'category': (app_tables.asset_categories, 'category'),
+  }
+  if kind not in references:
+    raise ValueError('Unknown inventory record type.')
+  table, field = references[kind]
+  row = table.get_by_id(row_id)
+  if not row:
+    raise ValueError(f'This {kind} no longer exists.')
+  if next(iter(app_tables.assets.search(**{field: row})), None) is not None:
+    raise ValueError(f'This {kind} is linked to existing assets. Move those assets before deleting it.')
+  row.delete()

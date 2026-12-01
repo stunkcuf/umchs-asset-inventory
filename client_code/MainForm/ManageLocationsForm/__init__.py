@@ -23,6 +23,9 @@ class ManageLocationsForm(ManageLocationsFormTemplate):
     if alert(name_box, title="Add location", buttons=[("Save", True), ("Cancel", False)]):
       location_name = (name_box.text or '').strip()
       if location_name:
+        if list(app_tables.locations.search(location_name=location_name)):
+          alert('A location with that name already exists.')
+          return
         app_tables.locations.add_row(
           location_name=location_name,
           location_type="Childcare Center",

@@ -1,5 +1,6 @@
 from ._anvil_designer import ItemTemplate2Template
 from anvil import *
+import anvil.server
 from anvil.tables import app_tables
 
 class ItemTemplate2(ItemTemplate2Template):
@@ -46,5 +47,8 @@ class ItemTemplate2(ItemTemplate2Template):
     )
 
     if confirm:
-      self.item.delete()
-      self.parent.raise_event('x-refresh-data')
+      try:
+        anvil.server.call('delete_inventory_reference', 'location', self.item.get_id())
+        self.parent.raise_event('x-refresh-data')
+      except Exception as error:
+        alert(str(error), title='Unable to delete location')

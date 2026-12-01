@@ -6,10 +6,23 @@ import anvil.server
 
 PINE_TREE_LOCATION = "Umatilla -Pine Tree"
 
+
+def require_setup_admin():
+  user = anvil.users.get_user()
+  if not user or (user['role'] or '').strip().lower() != 'admin':
+    raise ValueError('Only administrators can run initial inventory setup.')
+
+
+def require_empty(table, name):
+  if next(iter(table.search()), None) is not None:
+    raise ValueError(f'Initial setup requires an empty {name} table. Existing records were preserved.')
+
+
 @anvil.server.callable
+@tables.in_transaction
 def upload_locations():
-  for row in app_tables.locations.search():
-    row.delete()
+  require_setup_admin()
+  require_empty(app_tables.locations, 'locations')
 
   locations_data = [
     {"location_name": "Boardman - NELC", "location_code": "NELC", "location_type": "Childcare Center", "status": "Active"},
@@ -48,9 +61,10 @@ def upload_locations():
   return f"Successfully uploaded {count} locations"
 
 @anvil.server.callable
+@tables.in_transaction
 def upload_categories():
-  for row in app_tables.asset_categories.search():
-    row.delete()
+  require_setup_admin()
+  require_empty(app_tables.asset_categories, 'categories')
 
   categories_data = [
     {"category_name": "Air Conditioners", "category_type": "HVAC", "requires_serial_number": True, "typical_lifespan_years": 15},
@@ -104,16 +118,14 @@ def upload_assets_background(excel_file):
   from datetime import datetime
   from io import BytesIO
 
-  existing_count = 0
-  for row in app_tables.assets.search():
-    row.delete()
-    existing_count += 1
+  require_empty(app_tables.assets, 'assets')
 
   excel_bytes = excel_file.get_bytes()
   excel_stream = BytesIO(excel_bytes)
   wb = openpyxl.load_workbook(excel_stream)
 
-  total_count = 0
+  prepared_assets = []
+  skipped_rows = 0
 
   location_cache = {}
   for loc in app_tables.locations.search():
@@ -240,6 +252,7 @@ def upload_assets_background(excel_file):
 
         mapped_location = location_mapping.get(center_name)
         if not mapped_location:
+          skipped_rows += 1
           continue
 
         location = location_cache.get(mapped_location)
@@ -248,6 +261,7 @@ def upload_assets_background(excel_file):
                       or location_cache.get("Pine Tree")
                       or location_cache.get("Pendleton - Pine Tree"))
         if not location:
+          skipped_rows += 1
           continue
 
         make = row[col_indices.get('Make', 1)] if col_indices.get('Make') else None
@@ -293,7 +307,7 @@ def upload_assets_background(excel_file):
         if style:
           asset_name += f" {style}"
 
-        app_tables.assets.add_row(
+        prepared_assets.append(dict(
           asset_name=asset_name,
           category=category,
           location=location,
@@ -307,22 +321,34 @@ def upload_assets_background(excel_file):
           status="In Service",
           quantity=1,
           notes=str(notes) if notes else None
-        )
+        ))
 
-        total_count += 1
+      except (IndexError, TypeError, ValueError):
+        skipped_rows += 1
 
-      except Exception as e:
-        continue
+  if not prepared_assets:
+    raise ValueError('No usable asset records were found. No records were imported.')
+  save_initial_assets(prepared_assets)
+  return f'Imported {len(prepared_assets)} assets. Skipped {skipped_rows} unmapped or invalid rows.'
 
-  return f"Successfully uploaded {total_count} assets (replaced {existing_count} old)"
+
+@tables.in_transaction
+def save_initial_assets(assets):
+  require_empty(app_tables.assets, 'assets')
+  for asset in assets:
+    app_tables.assets.add_row(**asset)
+
 
 @anvil.server.callable
 def start_asset_upload(excel_file):
+  require_setup_admin()
+  require_empty(app_tables.assets, 'assets')
   task = anvil.server.launch_background_task('upload_assets_background', excel_file)
   return task.get_id()
 
 @anvil.server.callable
 def check_upload_status(task_id):
+  require_setup_admin()
   task = anvil.server.get_background_task(task_id)
   return {
     'done': task.is_completed(),
