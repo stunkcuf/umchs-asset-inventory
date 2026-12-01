@@ -10,6 +10,13 @@ def location_name(asset):
   return asset['location']['location_name'] if asset['location'] else 'No location'
 
 
+def needs_data_quality_review(asset):
+  if (asset['status'] or '').strip().lower() in ('retired', 'disposed'):
+    return False
+  location = asset['location']
+  return not location or (location['status'] or '').strip().lower() != 'closed'
+
+
 class ReportsForm(ReportsFormTemplate):
   def __init__(self, **properties):
     self.init_components(**properties)
@@ -154,7 +161,7 @@ class ReportsForm(ReportsFormTemplate):
 
   @handle("btn_data_quality", "click")
   def btn_data_quality_click(self, **event_args):
-    """Show assets with missing data"""
+    """Show missing data for assets still in scope for follow-up."""
     self.report_panel.clear()
 
     assets = app_tables.assets.search()
@@ -165,7 +172,9 @@ class ReportsForm(ReportsFormTemplate):
     missing_make = []
 
     for asset in assets:
-      if not asset['current_replacement_cost']:
+      if not needs_data_quality_review(asset):
+        continue
+      if asset['current_replacement_cost'] is None:
         missing_cost.append(asset)
       if not asset['purchase_date']:
         missing_purchase_date.append(asset)
@@ -177,6 +186,13 @@ class ReportsForm(ReportsFormTemplate):
     # Header
     title = Label(text="DATA QUALITY REPORT", font_size=20, bold=True)
     self.report_panel.add_component(title)
+    self.report_panel.add_component(Label(
+      text='Excludes retired and disposed assets and assets at closed locations.',
+      role='inventory-meta'
+    ))
+    if not any((missing_cost, missing_purchase_date, missing_replacement_year, missing_make)):
+      self.report_panel.add_component(Label(text='No missing data for assets in scope.'))
+      return
 
     # Missing Cost section
     if missing_cost:
