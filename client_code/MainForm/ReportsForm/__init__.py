@@ -273,6 +273,46 @@ class ReportsForm(ReportsFormTemplate):
     more.set_event_handler('click', show_next)
     show_next()
 
+  @handle('btn_possible_repairs', 'click')
+  def possible_repairs_click(self, **event_args):
+    self.report_panel.clear()
+    self.report_panel.add_component(Label(text='Possible repair entries', role='inventory-section'))
+    status = Label(text='Checking asset names, notes, and costs…', role='inventory-meta')
+    self.report_panel.add_component(status)
+    try:
+      matches = anvil.server.call('inventory_possible_repair_rows')
+    except Exception as error:
+      status.text = f'Could not run the review. {error}'
+      return
+    status.text = (
+      f'{len(matches)} records to verify. Compare each record with its invoice or work order.'
+      if matches else 'No records matched the repair review rules.'
+    )
+    results = ColumnPanel()
+    self.report_panel.add_component(results)
+    more = Button(text='Show more records', role='inventory-secondary')
+    self.report_panel.add_component(more)
+
+    def show_next(**event_args):
+      start = len(results.get_components())
+      for asset, reasons in matches[start:start + 25]:
+        card = ColumnPanel(role='inventory-card')
+        link = Link(text=f"{asset['asset_name'] or 'Unnamed asset'} · {location_name(asset)}", tag=asset)
+        link.set_event_handler('click', self.edit_asset_from_report)
+        card.add_component(link)
+        card.add_component(Label(text=' · '.join(reasons), role='inventory-meta'))
+        for field, label in (('original_cost', 'Recorded purchase cost'),
+                             ('current_replacement_cost', 'Recorded replacement cost')):
+          if asset[field] is not None:
+            card.add_component(Label(text=f'{label}: ${asset[field]:,.2f}', role='inventory-meta'))
+        if asset['notes']:
+          card.add_component(Label(text=asset['notes'], role='inventory-report'))
+        results.add_component(card)
+      more.visible = len(results.get_components()) < len(matches)
+
+    more.set_event_handler('click', show_next)
+    show_next()
+
   def edit_asset_from_report(self, sender, **event_args):
     """Open edit form for the clicked asset"""
     asset = sender.tag

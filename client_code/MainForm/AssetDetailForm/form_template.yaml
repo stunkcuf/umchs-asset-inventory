@@ -13,6 +13,51 @@ components:
     role: inventory-meta
   layout_properties:
     grid_position: ROW001,COL001
+- name: repair_card
+  type: ColumnPanel
+  properties:
+    role: inventory-card
+  layout_properties:
+    grid_position: REPAIR,COLRPR
+  components:
+  - name: repair_title
+    type: Label
+    properties:
+      text: Repairs and parts
+      role: inventory-item-title
+    layout_properties:
+      grid_position: TITLEA,COLLAA
+  - name: repair_help
+    type: Label
+    properties:
+      text: Log replacement parts and labor on the equipment that was repaired.
+      role: inventory-meta
+    layout_properties:
+      grid_position: HELPRW,COLLAA
+  - name: log_repair_button
+    type: Button
+    properties:
+      text: Log repair
+      role: inventory-primary
+      visible: false
+    layout_properties:
+      grid_position: REPACT,COLBTN
+  - name: repair_history_button
+    type: Button
+    properties:
+      text: Repair history
+      role: inventory-secondary
+      visible: false
+    layout_properties:
+      grid_position: REPACT,COLHST
+  - name: find_asset_for_repair
+    type: Button
+    properties:
+      text: Find existing asset
+      role: inventory-secondary
+      visible: false
+    layout_properties:
+      grid_position: REPACT,COLFND
 - name: asset_identity
   type: ColumnPanel
   properties:
@@ -220,10 +265,18 @@ components:
   - name: asset_purchase_title
     type: Label
     properties:
-      text: Purchase and replacement
+      text: Whole-asset purchase and replacement
       role: inventory-item-title
     layout_properties:
       grid_position: ROW000,COL000
+  - name: purchase_help
+    type: Label
+    properties:
+      text: Enter the cost and dates for the whole unit. Leave unknown values blank.
+        Log parts and labor under Repairs and parts.
+      role: inventory-meta
+    layout_properties:
+      grid_position: PURHLP,COLLAA
   - name: field_date_purchase_date
     type: ColumnPanel
     properties: {}
@@ -231,7 +284,7 @@ components:
     - name: label_date_purchase_date
       type: Label
       properties:
-        text: Purchase date
+        text: Whole-asset purchase date
         role: inventory-meta
       layout_properties:
         grid_position: ROW000,COL000
@@ -269,7 +322,7 @@ components:
     - name: label_txt_original_cost
       type: Label
       properties:
-        text: Original cost
+        text: Whole-asset purchase cost
         role: inventory-meta
       layout_properties:
         grid_position: ROW000,COL000
@@ -288,7 +341,7 @@ components:
     - name: label_txt_replacement_cost
       type: Label
       properties:
-        text: Replacement cost
+        text: Estimated cost to replace the whole asset
         role: inventory-meta
       layout_properties:
         grid_position: ROW000,COL000
@@ -326,7 +379,7 @@ components:
     - name: label_txt_replacement_year
       type: Label
       properties:
-        text: Target replacement year
+        text: Target year to replace the whole asset
         role: inventory-meta
       layout_properties:
         grid_position: ROW000,COL000
@@ -348,10 +401,17 @@ components:
   - name: notes_title
     type: Label
     properties:
-      text: Notes and photo
+      text: Asset notes and photo
       role: inventory-item-title
     layout_properties:
       grid_position: ROW000,COL000
+  - name: asset_notes_help
+    type: Label
+    properties:
+      text: Use notes for identification, condition, or where to find the equipment.
+      role: inventory-meta
+    layout_properties:
+      grid_position: NOTHLP,COLLAA
   - name: txt_notes
     type: TextArea
     properties:
@@ -377,10 +437,6 @@ components:
       grid_position: PHOTOS,COL003
   layout_properties:
     grid_position: ROW004,COL004
-- name: repair_history_button
-  type: Button
-  properties: {text: Repair history, role: inventory-secondary, visible: false}
-  layout_properties: {grid_position: HISTORY,COL007}
 - name: btn_cancel
   type: Button
   properties:

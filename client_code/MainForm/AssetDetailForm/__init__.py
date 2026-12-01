@@ -24,6 +24,10 @@ class AssetDetailForm(AssetDetailFormTemplate):
     self.init_components(item=item, **properties)
     self.loaded = False
     self.repair_history_button.visible = bool(item)
+    self.log_repair_button.visible = bool(item)
+    self.find_asset_for_repair.visible = not item
+    if not item:
+      self.repair_help.text = 'Use Add asset for a separate piece of equipment. To record a repair or replacement part, find the existing asset.'
     self.lbl_title.text = 'Edit asset' if item else 'Add asset'
 
   def form_show(self, **event_args):
@@ -110,13 +114,27 @@ class AssetDetailForm(AssetDetailFormTemplate):
     Notification('Asset saved.', style='success').show()
     get_open_form().show_assets()
 
+  @handle('find_asset_for_repair', 'click')
+  def find_asset_for_repair_click(self, **event_args):
+    get_open_form().show_assets(focus_search=True)
+
+  def load_repair_history(self):
+    try:
+      return anvil.server.call('asset_repair_history', self.item.get_id())
+    except Exception as error:
+      alert(str(error), title='Repair history unavailable')
+      return None
+
+  @handle('log_repair_button', 'click')
+  def log_repair_click(self, **event_args):
+    if self.load_repair_history() is not None:
+      self.log_repair(self.item)
+
   @handle('repair_history_button', 'click')
   def repair_history_click(self, **event_args):
     asset = self.item
-    try:
-      rows = anvil.server.call('asset_repair_history', asset.get_id())
-    except Exception as error:
-      alert(str(error), title='Repair history unavailable')
+    rows = self.load_repair_history()
+    if rows is None:
       return
     history = ColumnPanel()
     if not rows:
@@ -137,13 +155,14 @@ class AssetDetailForm(AssetDetailFormTemplate):
     from datetime import date
 
     repair_date = DatePicker(date=date.today())
-    description = TextArea(placeholder='Work completed', height=95)
+    description = TextArea(placeholder='Example: Replaced the blower motor and tested the unit', height=95)
     cost = TextBox(placeholder='Leave blank if cost is unknown')
     work_order = TextBox(placeholder='Optional work order or ticket number')
     location = TextBox(text=asset['location']['location_name'] if asset['location'] else '')
     editor = ColumnPanel()
+    editor.add_component(Label(text=asset['asset_name'] or 'Unnamed asset', bold=True))
     for label, component in (
-      ('Repair date', repair_date), ('Repair details', description), ('Cost', cost),
+      ('Date work was completed', repair_date), ('Repair details', description), ('Total paid for this repair', cost),
       ('Work order', work_order), ('Location at time of repair', location),
     ):
       editor.add_component(Label(text=label, role='inventory-meta'))
