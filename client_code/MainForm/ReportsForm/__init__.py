@@ -1,5 +1,6 @@
 from ._anvil_designer import ReportsFormTemplate
 from anvil import *
+import anvil.server
 import anvil.users
 import anvil.tables as tables
 import anvil.tables.query as q
@@ -54,41 +55,36 @@ class ReportsForm(ReportsFormTemplate):
 
   @handle("btn_budget_forecast", "click")
   def btn_budget_forecast_click(self, **event_args):
-    """Assets due for replacement in next 1-3 years"""
+    from datetime import date
+
     self.report_panel.clear()
+    self.btn_budget_forecast.enabled = False
+    output = Label(text='Loading budget forecast…', role='inventory-report')
+    self.report_panel.add_component(output)
+    try:
+      forecast = anvil.server.call('inventory_budget_forecast', date.today().year)
+    except Exception as error:
+      output.text = f'Could not load the budget forecast. {error}'
+      return
+    finally:
+      self.btn_budget_forecast.enabled = True
 
-    from datetime import datetime
-    current_year = datetime.now().year
+    rows = []
+    groups = forecast['groups']
+    for group in groups:
+      line = f"{group['label']} · {group['count']} assets · ${group['known_cost']:,.2f} in known costs"
+      if group['missing_cost']:
+        line += f" · {group['missing_cost']} missing replacement cost"
+      rows.append(line)
 
-    assets = app_tables.assets.search()
-
-    year1 = []
-    year2 = []
-    year3 = []
-
-    for asset in assets:
-      target_year = asset['target_replacement_year']
-      if target_year:
-        if target_year == current_year + 1:
-          year1.append(asset)
-        elif target_year == current_year + 2:
-          year2.append(asset)
-        elif target_year == current_year + 3:
-          year3.append(asset)
-
-    # Calculate costs
-    year1_cost = sum([a['current_replacement_cost'] or 0 for a in year1])
-    year2_cost = sum([a['current_replacement_cost'] or 0 for a in year2])
-    year3_cost = sum([a['current_replacement_cost'] or 0 for a in year3])
-
-    report_text = f"BUDGET FORECAST REPORT\n\n"
-    report_text += f"{current_year + 1}: {len(year1)} assets, ${year1_cost:,.2f}\n"
-    report_text += f"{current_year + 2}: {len(year2)} assets, ${year2_cost:,.2f}\n"
-    report_text += f"{current_year + 3}: {len(year3)} assets, ${year3_cost:,.2f}\n"
-    report_text += f"\nTotal 3-Year Budget: ${year1_cost + year2_cost + year3_cost:,.2f}\n"
-
-    lbl_report = Label(text=report_text, align="left")
-    self.report_panel.add_component(lbl_report)
+    forecast_cost = sum(group['known_cost'] for group in groups[2:])
+    rows += ['', f'Next 3 years · ${forecast_cost:,.2f} in known costs']
+    if forecast['unscheduled']:
+      rows.append(f"{forecast['unscheduled']} unscheduled assets need a target replacement year "
+                  'or a purchase date and expected lifespan.')
+    if forecast['later']:
+      rows.append(f"{forecast['later']} assets are due after the forecast period.")
+    output.text = '\n'.join(rows)
 
   @handle("btn_aging_report", "click")
   def btn_aging_report_click(self, **event_args):
