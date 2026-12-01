@@ -6,12 +6,13 @@ from anvil.tables import app_tables
 class ItemTemplate2(ItemTemplate2Template):
   def __init__(self, **properties):
     self.init_components(**properties)
-    self.btn_storage_transfer.visible = bool(self.item and self.item['status'] == 'Closed')
+    self.btn_storage_transfer.visible = bool(self.item and self.item['transfer_pending'])
+    self.transfer_status.visible = bool(self.item and self.item['no_movable_assets'])
 
   @handle("btn_edit", "click")
   def btn_edit_click(self, **event_args):
-    existing_name = self.item['location_name'] or ''
-    existing_status = self.item['status']
+    existing_name = self.item['location']['location_name'] or ''
+    existing_status = self.item['location']['status']
     name = TextBox(text=existing_name, placeholder='Location name')
     status_values = ['Active', 'Closed']
     if existing_status not in status_values:
@@ -33,7 +34,7 @@ class ItemTemplate2(ItemTemplate2Template):
       if new_name != existing_name and list(app_tables.locations.search(location_name=new_name)):
         alert('A location with that name already exists.')
         return
-      self.item.update(location_name=new_name, status=status.selected_value)
+      self.item['location'].update(location_name=new_name, status=status.selected_value)
       Notification('Location updated.', style='success').show()
       if status.selected_value == 'Closed' and existing_status != 'Closed':
         self.review_storage_transfer()
@@ -44,16 +45,21 @@ class ItemTemplate2(ItemTemplate2Template):
   @handle('btn_storage_transfer', 'click')
   def storage_transfer_click(self, **event_args):
     self.review_storage_transfer()
+    self.parent.raise_event('x-refresh-data')
 
   def review_storage_transfer(self):
-    site_id = self.item.get_id()
+    site_id = self.item['location'].get_id()
     try:
       data = anvil.server.call('review_closed_site_transfer', site_id)
       if not data['assets']:
-        alert('There are no assets linked to this location.')
+        alert('No movable assets remain at this site.')
         return
       panel = ColumnPanel()
-      panel.add_component(Label(text=f"Select the movable assets to send to {data['destination']}."))
+      if any(not asset['stay_reason'] for asset in data['assets']):
+        prompt = f"Select the movable assets to send to {data['destination']}."
+      else:
+        prompt = 'No movable assets remain at this site.'
+      panel.add_component(Label(text=prompt))
       choices = {}
       retained = []
       for asset in data['assets']:
@@ -85,13 +91,13 @@ class ItemTemplate2(ItemTemplate2Template):
   def btn_delete_click(self, **event_args):
     """Delete this location"""
     confirm = alert(
-      f"Are you sure you want to delete {self.item['location_name']}?",
+      f"Are you sure you want to delete {self.item['location']['location_name']}?",
       buttons=[("Delete", True), ("Cancel", False)]
     )
 
     if confirm:
       try:
-        anvil.server.call('delete_inventory_reference', 'location', self.item.get_id())
+        anvil.server.call('delete_inventory_reference', 'location', self.item['location'].get_id())
         self.parent.raise_event('x-refresh-data')
       except Exception as error:
         alert(str(error), title='Unable to delete location')

@@ -46,6 +46,26 @@ def closed_site_and_storage(site_id):
 
 
 @anvil.server.callable
+def locations_with_transfer_status():
+  require_user()
+  locations = list(app_tables.locations.search())
+  closed_ids = {row.get_id() for row in locations if normalized(row['status']) == 'closed'}
+  pending_ids = set()
+  if closed_ids:
+    for asset in app_tables.assets.search():
+      location = asset['location']
+      if location:
+        location_id = location.get_id()
+        if location_id in closed_ids and location_id not in pending_ids and not stay_reason(asset):
+          pending_ids.add(location_id)
+  return [{
+    'location': row,
+    'transfer_pending': row.get_id() in pending_ids,
+    'no_movable_assets': row.get_id() in closed_ids and row.get_id() not in pending_ids,
+  } for row in locations]
+
+
+@anvil.server.callable
 def review_closed_site_transfer(site_id):
   require_user()
   site, storage = closed_site_and_storage(site_id)
