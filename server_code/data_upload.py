@@ -3,6 +3,9 @@ import anvil.tables as tables
 from anvil.tables import app_tables
 import anvil.server
 
+
+PINE_TREE_LOCATION = "Umatilla -Pine Tree"
+
 @anvil.server.callable
 def upload_locations():
   for row in app_tables.locations.search():
@@ -17,7 +20,7 @@ def upload_locations():
     {"location_name": "Hermiston - Victory Square", "location_code": "Victory Square", "location_type": "Childcare Center", "status": "Active"},
     {"location_name": "Irrigon", "location_code": "Irrigon", "location_type": "Childcare Center", "status": "Active"},
     {"location_name": "Milton-Freewater", "location_code": "MF", "location_type": "Childcare Center", "status": "Active"},
-    {"location_name": "Pine Tree", "location_code": "Pine Tree", "location_type": "Childcare Center", "status": "Active"},
+    {"location_name": PINE_TREE_LOCATION, "location_code": "Pine Tree", "location_type": "Childcare Center", "status": "Active"},
     {"location_name": "Pendleton - PEHS", "location_code": "PEHS", "location_type": "Childcare Center", "status": "Active"},
     {"location_name": "Umatilla Main", "location_code": "Umatilla Main", "location_type": "Childcare Center", "status": "Active"},
     {"location_name": "Umatilla Mod", "location_code": "Umatilla Mod", "location_type": "Childcare Center", "status": "Active"},
@@ -158,12 +161,14 @@ def upload_assets_background(excel_file):
     "Milton-Freewater": "Milton-Freewater",
     "MF": "Milton-Freewater",
     "MF - Key Blvd": "Milton-Freewater",
-    "Pine Tree": "Pine Tree",
-    "Pendleton - Pine Tree": "Pine Tree",
-    "Pine Tree EHS": "Pine Tree",
-    "Pine Tree HS": "Pine Tree",
-    "Pine Tree-downstairs": "Pine Tree",
-    "Pine Tree-upstairs": "Pine Tree",
+    "Pine Tree": PINE_TREE_LOCATION,
+    "Pendleton - Pine Tree": PINE_TREE_LOCATION,
+    "Pine Tree EHS": PINE_TREE_LOCATION,
+    "Pine Tree HS": PINE_TREE_LOCATION,
+    "Pine Tree-downstairs": PINE_TREE_LOCATION,
+    "Pine Tree-upstairs": PINE_TREE_LOCATION,
+    PINE_TREE_LOCATION: PINE_TREE_LOCATION,
+    "Umatilla - Pine Tree": PINE_TREE_LOCATION,
     "PEHS": "Pendleton - PEHS",
     "Umatilla": "Umatilla Main",
     "Umatilla Main": "Umatilla Main",
@@ -238,6 +243,10 @@ def upload_assets_background(excel_file):
           continue
 
         location = location_cache.get(mapped_location)
+        if not location and mapped_location == PINE_TREE_LOCATION:
+          location = (location_cache.get("Umatilla - Pine Tree")
+                      or location_cache.get("Pine Tree")
+                      or location_cache.get("Pendleton - Pine Tree"))
         if not location:
           continue
 

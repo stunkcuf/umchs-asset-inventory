@@ -1,8 +1,5 @@
 from ._anvil_designer import ItemTemplate2Template
 from anvil import *
-import anvil.users
-import anvil.tables as tables
-import anvil.tables.query as q
 from anvil.tables import app_tables
 
 class ItemTemplate2(ItemTemplate2Template):
@@ -11,19 +8,34 @@ class ItemTemplate2(ItemTemplate2Template):
 
   @handle("btn_edit", "click")
   def btn_edit_click(self, **event_args):
-    """Edit this location"""
-    new_status = alert(
-      f"Change status for {self.item['location_name']}",
-      buttons=[
-        ("Active", "Active"),
-        ("Closed", "Closed"),
-        ("Cancel", None)
-      ]
-    )
-  
-    if new_status:
-      self.item['status'] = new_status
-      alert(f"Status updated to {new_status}")
+    existing_name = self.item['location_name'] or ''
+    existing_status = self.item['status']
+    name = TextBox(text=existing_name, placeholder='Location name')
+    status_values = ['Active', 'Closed']
+    if existing_status not in status_values:
+      status_values.insert(0, (existing_status or 'No status', existing_status))
+    status = DropDown(items=status_values, selected_value=existing_status)
+    editor = ColumnPanel()
+    editor.add_component(Label(text='Location name'))
+    editor.add_component(name)
+    editor.add_component(Label(text='Status'))
+    editor.add_component(status)
+
+    if not alert(editor, title='Edit location', buttons=[('Cancel', False), ('Save', True)]):
+      return
+    new_name = (name.text or '').strip()
+    if not new_name:
+      alert('Enter a location name.')
+      return
+    try:
+      if new_name != existing_name and list(app_tables.locations.search(location_name=new_name)):
+        alert('A location with that name already exists.')
+        return
+      self.item.update(location_name=new_name, status=status.selected_value)
+      self.parent.raise_event('x-refresh-data')
+      Notification('Location updated.', style='success').show()
+    except Exception as error:
+      alert(str(error), title='Unable to update location')
 
   @handle("btn_delete", "click")
   def btn_delete_click(self, **event_args):
