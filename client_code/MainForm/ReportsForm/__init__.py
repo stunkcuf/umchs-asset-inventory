@@ -21,6 +21,24 @@ def needs_data_quality_review(asset):
   return not location or (location['status'] or '').strip().lower() != 'closed'
 
 
+DATA_QUALITY_FIELDS = (
+  ('Location', lambda asset: bool(asset['location'])),
+  ('Category', lambda asset: bool(asset['category'])),
+  ('Manufacturer', lambda asset: bool((asset['make_brand'] or '').strip())),
+  ('Purchase date', lambda asset: asset['purchase_date'] is not None),
+  ('Replacement cost', lambda asset: asset['current_replacement_cost'] is not None),
+  ('Target replacement year', lambda asset: bool(asset['target_replacement_year'])),
+)
+
+
+def missing_quality_fields(asset):
+  missing = [label for label, has_value in DATA_QUALITY_FIELDS if not has_value(asset)]
+  category = asset['category']
+  if category and category['requires_serial_number'] and not (asset['serial_number'] or '').strip():
+    missing.append('Serial number')
+  return missing
+
+
 class ReportsForm(ReportsFormTemplate):
   def __init__(self, **properties):
     self.init_components(**properties)
@@ -179,43 +197,53 @@ class ReportsForm(ReportsFormTemplate):
     """Show missing data for assets still in scope for follow-up."""
     self.report_panel.clear()
 
-    checks = (
-      ('Missing replacement cost', lambda asset: asset['current_replacement_cost'] is None),
-      ('Missing purchase date', lambda asset: asset['purchase_date'] is None),
-      ('Missing target replacement year', lambda asset: not asset['target_replacement_year']),
-      ('Missing manufacturer', lambda asset: not (asset['make_brand'] or '').strip()),
-      ('Missing location', lambda asset: not asset['location']),
-      ('Missing category', lambda asset: not asset['category']),
-      ('Missing required serial number', lambda asset: asset['category']
-       and asset['category']['requires_serial_number'] and not (asset['serial_number'] or '').strip()),
-    )
-    findings = {label: [] for label, _ in checks}
+    complete = 0
+    incomplete = []
     for asset in app_tables.assets.search():
       if not needs_data_quality_review(asset):
         continue
-      for label, missing in checks:
-        if missing(asset):
-          findings[label].append(asset)
+      missing = missing_quality_fields(asset)
+      if missing:
+        incomplete.append((asset, missing))
+      else:
+        complete += 1
 
     self.report_panel.add_component(Label(text='Data Quality Report', role='inventory-section'))
     self.report_panel.add_component(Label(
-      text='Excludes retired and disposed assets and assets at closed locations.',
+      text=f'{complete} complete · {len(incomplete)} need information', bold=True
+    ))
+    fields = ', '.join(label.lower() for label, _ in DATA_QUALITY_FIELDS)
+    self.report_panel.add_component(Label(
+      text=f'A complete record has {fields}. A serial number is required only when the category requires one.',
       role='inventory-meta'
     ))
-    if not any(findings.values()):
-      self.report_panel.add_component(Label(text='No missing data for assets in scope.'))
+    self.report_panel.add_component(Label(
+      text='Excludes retired and disposed assets and assets at closed locations.', role='inventory-meta'
+    ))
+    if not incomplete:
+      message = 'All assets in scope are complete.' if complete else 'No assets are in scope.'
+      self.report_panel.add_component(Label(text=message))
       return
-    for label, matches in findings.items():
-      if not matches:
-        continue
-      summary = f'{label} ({len(matches)} assets)'
-      if len(matches) > 20:
-        summary += ' · showing the first 20'
-      self.report_panel.add_component(Label(text=summary, bold=True))
-      for asset in matches[:20]:
-        link = Link(text=f"{asset['asset_name'] or 'Unnamed asset'} at {location_name(asset)}", tag=asset)
+
+    incomplete.sort(key=lambda entry: (location_name(entry[0]), entry[0]['asset_name'] or ''))
+    results = ColumnPanel()
+    self.report_panel.add_component(results)
+    more = Button(text='Show more assets', role='inventory-secondary')
+    self.report_panel.add_component(more)
+
+    def show_next(**event_args):
+      start = len(results.get_components())
+      for asset, missing in incomplete[start:start + 25]:
+        card = ColumnPanel(role='inventory-card')
+        link = Link(text=f"{asset['asset_name'] or 'Unnamed asset'} · {location_name(asset)}", tag=asset)
         link.set_event_handler('click', self.edit_asset_from_report)
-        self.report_panel.add_component(link)
+        card.add_component(link)
+        card.add_component(Label(text='Missing: ' + ', '.join(missing), role='inventory-meta'))
+        results.add_component(card)
+      more.visible = len(results.get_components()) < len(incomplete)
+
+    more.set_event_handler('click', show_next)
+    show_next()
 
   def edit_asset_from_report(self, sender, **event_args):
     """Open edit form for the clicked asset"""
