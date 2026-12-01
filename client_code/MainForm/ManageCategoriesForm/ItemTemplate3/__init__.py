@@ -1,5 +1,6 @@
 from ._anvil_designer import ItemTemplate3Template
 from anvil import *
+import anvil.server
 import anvil.users
 import anvil.tables as tables
 import anvil.tables.query as q
@@ -34,5 +35,8 @@ class ItemTemplate3(ItemTemplate3Template):
     )
 
     if confirm:
-      self.item.delete()
-      self.parent.raise_event('x-refresh-data')
+      try:
+        anvil.server.call('delete_inventory_reference', 'category', self.item.get_id())
+        self.parent.raise_event('x-refresh-data')
+      except Exception as error:
+        alert(str(error), title='Unable to delete category')

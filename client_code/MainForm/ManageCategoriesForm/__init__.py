@@ -23,6 +23,9 @@ class ManageCategoriesForm(ManageCategoriesFormTemplate):
     if alert(name_box, title="Add category", buttons=[("Save", True), ("Cancel", False)]):
       category_name = (name_box.text or '').strip()
       if category_name:
+        if list(app_tables.asset_categories.search(category_name=category_name)):
+          alert('A category with that name already exists.')
+          return
         app_tables.asset_categories.add_row(
           category_name=category_name,
           category_type="Other",

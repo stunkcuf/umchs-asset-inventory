@@ -10,8 +10,12 @@ def location_name(asset):
   return asset['location']['location_name'] if asset['location'] else 'No location'
 
 
+def retired_or_disposed(asset):
+  return (asset['status'] or '').strip().lower() in ('retired', 'disposed')
+
+
 def needs_data_quality_review(asset):
-  if (asset['status'] or '').strip().lower() in ('retired', 'disposed'):
+  if retired_or_disposed(asset):
     return False
   location = asset['location']
   return not location or (location['status'] or '').strip().lower() != 'closed'
@@ -31,11 +35,18 @@ class ReportsForm(ReportsFormTemplate):
 
     # Calculate totals
     total_cost = 0
+    missing_cost = 0
+    included = 0
     location_totals = {}
     category_totals = {}
 
     for asset in assets:
-      cost = asset['current_replacement_cost'] or 0
+      if retired_or_disposed(asset):
+        continue
+      included += 1
+      stored_cost = asset['current_replacement_cost']
+      missing_cost += stored_cost is None
+      cost = stored_cost or 0
       total_cost += cost
 
       # By location
@@ -48,7 +59,10 @@ class ReportsForm(ReportsFormTemplate):
 
     # Display report
     report_text = f"INSURANCE SUMMARY REPORT\n\n"
-    report_text += f"Total Replacement Value: ${total_cost:,.2f}\n\n"
+    report_text += f"Known replacement value for {included} asset records: ${total_cost:,.2f}\n"
+    if missing_cost:
+      report_text += f"Replacement cost missing for {missing_cost} asset records.\n"
+    report_text += "\n"
     report_text += f"BY LOCATION:\n"
     for loc, cost in sorted(location_totals.items(), key=lambda x: x[1], reverse=True):
       report_text += f"  {loc}: ${cost:,.2f}\n"
@@ -57,7 +71,7 @@ class ReportsForm(ReportsFormTemplate):
     for cat, cost in sorted(category_totals.items(), key=lambda x: x[1], reverse=True):
       report_text += f"  {cat}: ${cost:,.2f}\n"
 
-    lbl_report = Label(text=report_text, align="left")
+    lbl_report = Label(text=report_text, align="left", role="inventory-report")
     self.report_panel.add_component(lbl_report)
 
   @handle("btn_budget_forecast", "click")
@@ -105,12 +119,12 @@ class ReportsForm(ReportsFormTemplate):
 
     aging_assets = []
     for asset in assets:
-      if asset['purchase_date']:
+      if not retired_or_disposed(asset) and asset['purchase_date'] and asset['purchase_date'].year <= current_year:
         purchase_year = asset['purchase_date'].year
         age = current_year - purchase_year
         lifespan = asset['expected_lifespan_years'] or (asset['category']['typical_lifespan_years'] if asset['category'] else None)
 
-        if lifespan:
+        if lifespan and lifespan > 0:
           remaining = lifespan - age
           aging_assets.append({
             'name': asset['asset_name'],
@@ -124,13 +138,14 @@ class ReportsForm(ReportsFormTemplate):
     aging_assets.sort(key=lambda x: x['remaining'])
 
     report_text = f"ASSET AGING REPORT\n\n"
-    report_text += "Assets nearing end of life:\n\n"
+    report_text += ("Assets nearing end of life:\n\n" if aging_assets else
+                    "No assets have both a usable purchase date and expected lifespan.")
 
     for a in aging_assets[:20]:  # Top 20
       report_text += f"{a['name']} ({a['location']})\n"
       report_text += f"  Age: {a['age']} years, Remaining: {a['remaining']} years\n\n"
 
-    lbl_report = Label(text=report_text, align="left")
+    lbl_report = Label(text=report_text, align="left", role="inventory-report")
     self.report_panel.add_component(lbl_report)
 
   @handle("btn_location_inventory", "click")
@@ -140,18 +155,18 @@ class ReportsForm(ReportsFormTemplate):
 
     locations = app_tables.locations.search(status="Active")
 
-    report_text = "LOCATION INVENTORY REPORT\n\n"
+    report_text = "LOCATION INVENTORY REPORT\nActive locations with current inventory\n"
 
     for location in locations:
-      assets = app_tables.assets.search(location=location)
-      asset_count = len(list(assets))
+      assets = [asset for asset in app_tables.assets.search(location=location) if not retired_or_disposed(asset)]
+      asset_count = len(assets)
 
       report_text += f"\n{location['location_name']}: {asset_count} assets\n"
 
       for asset in assets:
         report_text += f"  • {asset['asset_name']}\n"
 
-    lbl_report = Label(text=report_text, align="left")
+    lbl_report = Label(text=report_text, align="left", role="inventory-report")
     self.report_panel.add_component(lbl_report)
 
   @handle("btn_back", "click")
@@ -164,77 +179,41 @@ class ReportsForm(ReportsFormTemplate):
     """Show missing data for assets still in scope for follow-up."""
     self.report_panel.clear()
 
-    assets = app_tables.assets.search()
-
-    missing_cost = []
-    missing_purchase_date = []
-    missing_replacement_year = []
-    missing_make = []
-
-    for asset in assets:
+    checks = (
+      ('Missing replacement cost', lambda asset: asset['current_replacement_cost'] is None),
+      ('Missing purchase date', lambda asset: asset['purchase_date'] is None),
+      ('Missing target replacement year', lambda asset: not asset['target_replacement_year']),
+      ('Missing manufacturer', lambda asset: not (asset['make_brand'] or '').strip()),
+      ('Missing location', lambda asset: not asset['location']),
+      ('Missing category', lambda asset: not asset['category']),
+      ('Missing required serial number', lambda asset: asset['category']
+       and asset['category']['requires_serial_number'] and not (asset['serial_number'] or '').strip()),
+    )
+    findings = {label: [] for label, _ in checks}
+    for asset in app_tables.assets.search():
       if not needs_data_quality_review(asset):
         continue
-      if asset['current_replacement_cost'] is None:
-        missing_cost.append(asset)
-      if not asset['purchase_date']:
-        missing_purchase_date.append(asset)
-      if not asset['target_replacement_year']:
-        missing_replacement_year.append(asset)
-      if not asset['make_brand']:
-        missing_make.append(asset)
+      for label, missing in checks:
+        if missing(asset):
+          findings[label].append(asset)
 
-    # Header
-    title = Label(text="DATA QUALITY REPORT", font_size=20, bold=True)
-    self.report_panel.add_component(title)
+    self.report_panel.add_component(Label(text='Data Quality Report', role='inventory-section'))
     self.report_panel.add_component(Label(
       text='Excludes retired and disposed assets and assets at closed locations.',
       role='inventory-meta'
     ))
-    if not any((missing_cost, missing_purchase_date, missing_replacement_year, missing_make)):
+    if not any(findings.values()):
       self.report_panel.add_component(Label(text='No missing data for assets in scope.'))
       return
-
-    # Missing Cost section
-    if missing_cost:
-      section_label = Label(text=f"\nMissing Replacement Cost ({len(missing_cost)} assets):", bold=True)
-      self.report_panel.add_component(section_label)
-
-      for asset in missing_cost[:20]:  # Show first 20
-        link = Link(text=f"• {asset['asset_name']} at {location_name(asset)}",
-                    tag=asset)
-        link.set_event_handler('click', self.edit_asset_from_report)
-        self.report_panel.add_component(link)
-
-    # Missing Purchase Date section
-    if missing_purchase_date:
-      section_label = Label(text=f"\nMissing Purchase Date ({len(missing_purchase_date)} assets):", bold=True)
-      self.report_panel.add_component(section_label)
-
-      for asset in missing_purchase_date[:20]:
-        link = Link(text=f"• {asset['asset_name']} at {location_name(asset)}",
-                    tag=asset)
-        link.set_event_handler('click', self.edit_asset_from_report)
-        self.report_panel.add_component(link)
-
-    # Missing Replacement Year section
-    if missing_replacement_year:
-      section_label = Label(text=f"\nMissing Replacement Year ({len(missing_replacement_year)} assets):", bold=True)
-      self.report_panel.add_component(section_label)
-
-      for asset in missing_replacement_year[:20]:
-        link = Link(text=f"• {asset['asset_name']} at {location_name(asset)}",
-                    tag=asset)
-        link.set_event_handler('click', self.edit_asset_from_report)
-        self.report_panel.add_component(link)
-
-    # Missing Make/Brand section
-    if missing_make:
-      section_label = Label(text=f"\nMissing Make/Brand ({len(missing_make)} assets):", bold=True)
-      self.report_panel.add_component(section_label)
-
-      for asset in missing_make[:20]:
-        link = Link(text=f"• {asset['asset_name']} at {location_name(asset)}",
-                    tag=asset)
+    for label, matches in findings.items():
+      if not matches:
+        continue
+      summary = f'{label} ({len(matches)} assets)'
+      if len(matches) > 20:
+        summary += ' · showing the first 20'
+      self.report_panel.add_component(Label(text=summary, bold=True))
+      for asset in matches[:20]:
+        link = Link(text=f"{asset['asset_name'] or 'Unnamed asset'} at {location_name(asset)}", tag=asset)
         link.set_event_handler('click', self.edit_asset_from_report)
         self.report_panel.add_component(link)
 
