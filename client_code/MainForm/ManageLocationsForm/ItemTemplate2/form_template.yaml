@@ -1,21 +1,21 @@
 components:
 - data_bindings:
-  - {code: 'self.item[''location_name'']', property: text, writeback: false}
+  - {code: 'self.item[''location''][''location_name'']', property: text, writeback: false}
   layout_properties: {grid_position: 'OLWGIR,EQZVBM'}
   name: lbl_location_name
-  properties: {text: 'self.item[''location_name'']'}
+  properties: {text: 'self.item[''location''][''location_name'']'}
   type: Label
 - data_bindings:
-  - {code: 'self.item[''location_type'']', property: text, writeback: false}
+  - {code: 'self.item[''location''][''location_type'']', property: text, writeback: false}
   layout_properties: {grid_position: 'OLWGIR,LNOMKK'}
   name: lbl_location_type
-  properties: {text: 'self.item[''location_type'']'}
+  properties: {text: 'self.item[''location''][''location_type'']'}
   type: Label
 - data_bindings:
-  - {code: 'self.item[''status'']', property: text, writeback: false}
+  - {code: 'self.item[''location''][''status'']', property: text, writeback: false}
   layout_properties: {grid_position: 'OLWGIR,GGXJTM'}
   name: lbl_status
-  properties: {text: 'self.item[''status'']'}
+  properties: {text: 'self.item[''location''][''status'']'}
   type: Label
 - layout_properties: {grid_position: 'OLWGIR,IOHFKQ'}
   name: btn_edit
@@ -29,5 +29,9 @@ components:
   name: btn_storage_transfer
   properties: {text: Review AOC storage transfer, role: inventory-secondary, visible: false}
   type: Button
+- layout_properties: {grid_position: MOVETO,OUTCOME}
+  name: transfer_status
+  properties: {text: No movable assets remain, role: inventory-meta, visible: false}
+  type: Label
 container: {type: ColumnPanel}
 is_package: true
