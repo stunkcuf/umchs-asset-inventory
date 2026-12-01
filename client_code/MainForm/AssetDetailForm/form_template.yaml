@@ -377,6 +377,10 @@ components:
       grid_position: PHOTOS,COL003
   layout_properties:
     grid_position: ROW004,COL004
+- name: repair_history_button
+  type: Button
+  properties: {text: Repair history, role: inventory-secondary, visible: false}
+  layout_properties: {grid_position: HISTORY,COL007}
 - name: btn_cancel
   type: Button
   properties:

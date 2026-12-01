@@ -23,6 +23,7 @@ class AssetDetailForm(AssetDetailFormTemplate):
   def __init__(self, item=None, **properties):
     self.init_components(item=item, **properties)
     self.loaded = False
+    self.repair_history_button.visible = bool(item)
     self.lbl_title.text = 'Edit asset' if item else 'Add asset'
 
   def form_show(self, **event_args):
@@ -108,6 +109,55 @@ class AssetDetailForm(AssetDetailFormTemplate):
       self.btn_save.enabled = True
     Notification('Asset saved.', style='success').show()
     get_open_form().show_assets()
+
+  @handle('repair_history_button', 'click')
+  def repair_history_click(self, **event_args):
+    asset = self.item
+    try:
+      rows = anvil.server.call('asset_repair_history', asset.get_id())
+    except Exception as error:
+      alert(str(error), title='Repair history unavailable')
+      return
+    history = ColumnPanel()
+    if not rows:
+      history.add_component(Label(text='No repairs recorded.'))
+    known_cost = sum(row['cost'] for row in rows if row['cost'] is not None)
+    unknown = sum(row['cost'] is None for row in rows)
+    history.add_component(Label(text=f'Known repair spending: ${known_cost:,.2f} · {unknown} without a cost',
+                                role='inventory-item-title'))
+    for row in rows:
+      cost = 'Cost not recorded' if row['cost'] is None else f"${row['cost']:,.2f}"
+      details = ' · '.join(value for value in (row['date'], row['location'], row['work_order'], cost) if value)
+      history.add_component(Label(text=row['description'], bold=True))
+      history.add_component(Label(text=details, role='inventory-meta'))
+    if alert(history, title='Repair history', large=True, buttons=[('Close', False), ('Log repair', True)]):
+      self.log_repair(asset)
+
+  def log_repair(self, asset):
+    from datetime import date
+
+    repair_date = DatePicker(date=date.today())
+    description = TextArea(placeholder='Work completed', height=95)
+    cost = TextBox(placeholder='Leave blank if cost is unknown')
+    work_order = TextBox(placeholder='Optional work order or ticket number')
+    location = TextBox(text=asset['location']['location_name'] if asset['location'] else '')
+    editor = ColumnPanel()
+    for label, component in (
+      ('Repair date', repair_date), ('Repair details', description), ('Cost', cost),
+      ('Work order', work_order), ('Location at time of repair', location),
+    ):
+      editor.add_component(Label(text=label, role='inventory-meta'))
+      editor.add_component(component)
+    while alert(editor, title='Log repair', buttons=[('Cancel', False), ('Save repair', True)]):
+      try:
+        created = anvil.server.call('record_asset_repair', asset.get_id(), repair_date.date,
+                                    description.text, cost.text, work_order.text, location.text)
+      except Exception as error:
+        alert(str(error), title='Could not save repair')
+        continue
+      message = 'Repair saved.' if created else 'This repair is already recorded.'
+      Notification(message, style='success').show()
+      break
 
   @handle('btn_cancel', 'click')
   def btn_cancel_click(self, **event_args):

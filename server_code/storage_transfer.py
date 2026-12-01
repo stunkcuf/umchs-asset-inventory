@@ -1,0 +1,78 @@
+"""Review and transfer selected assets from closed sites to AOC storage."""
+
+import re
+
+import anvil.server
+import anvil.tables as tables
+from anvil.tables import app_tables
+
+from .inventory_workspace import require_user
+
+
+BUILT_IN = re.compile(
+  r'\b(?:air conditioners?|ac|hvac|heat pumps?|heaters?|furnaces?|boilers?|'
+  r'roof(?:ing)?|plumbing|electrical panels?|lighting|fire alarms?|'
+  r'carpet|flooring|parking lots?|paint|foundations?|ductwork|sump pumps?)\b'
+)
+
+
+def normalized(value):
+  return ' '.join(re.sub(r'[^a-z0-9]+', ' ', (value or '').lower()).split())
+
+
+def stay_reason(asset):
+  if normalized(asset['status']) in ('retired', 'disposed'):
+    return 'Retired or disposed'
+  category = asset['category']
+  if BUILT_IN.search(normalized(asset['asset_name'])) or (
+    category and (BUILT_IN.search(normalized(category['category_name'])) or
+                  normalized(category['category_type']) == 'facility improvements')
+  ):
+    return 'Built-in equipment'
+  return ''
+
+
+def closed_site_and_storage(site_id):
+  site = app_tables.locations.get_by_id(site_id)
+  if not site or normalized(site['status']) != 'closed':
+    raise ValueError('Choose a closed site to review a transfer.')
+  storage_names = {'storage aoc barn', 'aoc storage', 'aoc barn storage'}
+  destinations = [row for row in app_tables.locations.search()
+                  if normalized(row['location_name']) in storage_names
+                  and normalized(row['status']) == 'active']
+  if len(destinations) != 1 or destinations[0].get_id() == site_id:
+    raise ValueError('The inventory needs one active AOC storage location before assets can be moved.')
+  return site, destinations[0]
+
+
+@anvil.server.callable
+def review_closed_site_transfer(site_id):
+  require_user()
+  site, storage = closed_site_and_storage(site_id)
+  assets = []
+  for row in app_tables.assets.search(location=site):
+    category = row['category']
+    assets.append({
+      'id': row.get_id(), 'name': row['asset_name'] or 'Unnamed asset',
+      'serial': row['serial_number'], 'model': row['model'],
+      'category': category['category_name'] if category else '',
+      'stay_reason': stay_reason(row),
+    })
+  assets.sort(key=lambda row: (bool(row['stay_reason']), row['name'].casefold(), row['id']))
+  return {'source': site['location_name'], 'destination': storage['location_name'], 'assets': assets}
+
+
+@anvil.server.callable
+@tables.in_transaction
+def transfer_closed_site_assets(site_id, asset_ids):
+  require_user()
+  site, storage = closed_site_and_storage(site_id)
+  rows = []
+  for asset_id in dict.fromkeys(asset_ids):
+    row = app_tables.assets.get_by_id(asset_id)
+    if not row or not row['location'] or row['location'].get_id() != site_id or stay_reason(row):
+      raise ValueError('An asset changed since review. Open the transfer again before moving assets.')
+    rows.append(row)
+  for row in rows:
+    row.update(location=storage, status='In Storage')
+  return {'count': len(rows), 'destination': storage['location_name']}

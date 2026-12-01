@@ -6,6 +6,7 @@ from anvil.tables import app_tables
 class ItemTemplate2(ItemTemplate2Template):
   def __init__(self, **properties):
     self.init_components(**properties)
+    self.btn_storage_transfer.visible = bool(self.item and self.item['status'] == 'Closed')
 
   @handle("btn_edit", "click")
   def btn_edit_click(self, **event_args):
@@ -33,10 +34,52 @@ class ItemTemplate2(ItemTemplate2Template):
         alert('A location with that name already exists.')
         return
       self.item.update(location_name=new_name, status=status.selected_value)
-      self.parent.raise_event('x-refresh-data')
       Notification('Location updated.', style='success').show()
+      if status.selected_value == 'Closed' and existing_status != 'Closed':
+        self.review_storage_transfer()
+      self.parent.raise_event('x-refresh-data')
     except Exception as error:
       alert(str(error), title='Unable to update location')
+
+  @handle('btn_storage_transfer', 'click')
+  def storage_transfer_click(self, **event_args):
+    self.review_storage_transfer()
+
+  def review_storage_transfer(self):
+    site_id = self.item.get_id()
+    try:
+      data = anvil.server.call('review_closed_site_transfer', site_id)
+      if not data['assets']:
+        alert('There are no assets linked to this location.')
+        return
+      panel = ColumnPanel()
+      panel.add_component(Label(text=f"Select the movable assets to send to {data['destination']}."))
+      choices = {}
+      retained = []
+      for asset in data['assets']:
+        label = ' · '.join(value for value in (asset['name'], asset['category'], asset['model'],
+                         f"Serial {asset['serial']}" if asset['serial'] else '') if value)
+        if asset['stay_reason']:
+          retained.append(f"{label} ({asset['stay_reason']})")
+        else:
+          choice = CheckBox(text=label)
+          choices[asset['id']] = choice
+          panel.add_component(choice)
+      if retained:
+        panel.add_component(Label(text='Staying at the original site', bold=True))
+        for label in retained:
+          panel.add_component(Label(text=label, role='inventory-meta'))
+      buttons = [('Cancel', False), ('Move selected assets', True)] if choices else [('Close', False)]
+      while alert(panel, title=f"Storage transfer · {data['source']}", large=True, buttons=buttons):
+        selected = [key for key, choice in choices.items() if choice.checked]
+        if not selected:
+          alert('Select the assets you want to move.')
+          continue
+        result = anvil.server.call('transfer_closed_site_assets', site_id, selected)
+        Notification(f"{result['count']} moved to {result['destination']}.", style='success').show()
+        break
+    except Exception as error:
+      alert(str(error), title='Could not transfer assets')
 
   @handle("btn_delete", "click")
   def btn_delete_click(self, **event_args):

@@ -48,6 +48,10 @@ components:
     text: Data Quality Report
     role: inventory-secondary
   type: Button
+- layout_properties: {grid_position: REPAIR,REPBUT}
+  name: btn_repair_spending
+  properties: {text: Repair Spending, role: inventory-secondary}
+  type: Button
 - layout_properties:
     grid_position: KMQGSD,UMHRVO
   name: report_panel
