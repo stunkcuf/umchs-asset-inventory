@@ -18,13 +18,16 @@ class ItemTemplate3(ItemTemplate3Template):
     if alert(lifespan, title=f"Edit {self.item['category_name']}", buttons=[('Save', True), ('Cancel', False)]):
       try:
         years = float(lifespan.text)
-        if not years.is_integer() or years < 0:
+        if not years.is_integer() or years <= 0:
           raise ValueError
       except (TypeError, ValueError):
-        alert('Enter a nonnegative whole number of years.')
+        alert('Enter a positive whole number of years.')
         return
-      self.item['typical_lifespan_years'] = int(years)
-      self.parent.raise_event('x-refresh-data')
+      try:
+        anvil.server.call('update_inventory_category_lifespan', self.item.get_id(), int(years))
+        self.parent.raise_event('x-refresh-data')
+      except Exception as error:
+        alert(str(error), title='Unable to update category')
 
   @handle("btn_delete", "click")
   def btn_delete_click(self, **event_args):

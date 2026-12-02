@@ -1,7 +1,7 @@
 allow_embedding: false
 db_schema:
   asset_categories:
-    client: full
+    client: search
     columns:
     - admin_ui: {width: 200}
       name: category_name
@@ -31,8 +31,26 @@ db_schema:
     - {name: location_name, type: string}
     server: full
     title: asset_repairs
+  asset_storage_profiles:
+    client: none
+    columns:
+    - {name: asset, target: assets, type: link_single}
+    - {name: mobility, type: string}
+    server: full
+    title: asset_storage_profiles
+  asset_transfer_history:
+    client: none
+    columns:
+    - {name: asset, target: assets, type: link_single}
+    - {name: source_name, type: string}
+    - {name: destination_name, type: string}
+    - {name: previous_status, type: string}
+    - {name: moved_at, type: datetime}
+    - {name: moved_by, target: users, type: link_single}
+    server: full
+    title: asset_transfer_history
   assets:
-    client: full
+    client: search
     columns:
     - admin_ui: {width: 200}
       name: asset_name
@@ -111,7 +129,7 @@ db_schema:
     server: full
     title: Files
   locations:
-    client: full
+    client: search
     columns:
     - admin_ui: {width: 200}
       name: location_name

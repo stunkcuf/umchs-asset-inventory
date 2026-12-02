@@ -34,7 +34,7 @@ def asset_repair_history(asset_id):
   asset = asset_by_id(asset_id)
   rows = require_repair_table().search(tables.order_by('repair_date', ascending=False), asset=asset)
   return [{
-    'date': row['repair_date'].isoformat(), 'description': row['description'],
+    'date': row['repair_date'].isoformat() if row['repair_date'] else 'Date unknown', 'description': row['description'],
     'location': row['location_name'], 'cost': row['cost'], 'work_order': row['work_order'],
   } for row in rows]
 
@@ -56,13 +56,14 @@ def repair_cost(value):
 
 @anvil.server.callable
 @tables.in_transaction
-def record_asset_repair(asset_id, repair_date, description, cost, work_order='', location_name=''):
+def record_asset_repair(asset_id, repair_date, description, cost, work_order='', location_name='', allow_same_work_order=False):
   require_user()
   table = require_repair_table()
   asset = asset_by_id(asset_id)
   description = (description or '').strip()
-  if not isinstance(repair_date, date) or repair_date > date.today() or not description:
-    raise ValueError('Enter a repair date and description for work already completed.')
+  if not description or (repair_date is not None and
+                         (not isinstance(repair_date, date) or repair_date > date.today())):
+    raise ValueError('Enter a description and a valid completed date, or leave the date blank if unknown.')
   fields = {
     'asset': asset, 'repair_date': repair_date, 'description': description,
     'cost': repair_cost(cost), 'work_order': (work_order or '').strip(),
@@ -70,6 +71,11 @@ def record_asset_repair(asset_id, repair_date, description, cost, work_order='',
   }
   if next(iter(table.search(**fields)), None) is not None:
     return False
+  ticket_key = ' '.join(fields['work_order'].casefold().split())
+  if ticket_key and not allow_same_work_order:
+    if any(' '.join((row['work_order'] or '').casefold().split()) == ticket_key
+           for row in table.search(asset=asset)):
+      return 'same_work_order'
   table.add_row(**fields)
   return True
 
@@ -81,18 +87,25 @@ def inventory_repair_spending(year):
     raise ValueError('Enter a valid report year.')
   table = require_repair_table()
   locations = {}
+  undated = {'count': 0, 'unknown': 0, 'total': Decimal(0)}
   for row in table.search():
-    if not row['repair_date'] or row['repair_date'].year != year:
+    repaired = row['repair_date']
+    if repaired is not None and repaired.year != year:
       continue
-    location = row['location_name'] or 'Location not recorded'
-    group = locations.setdefault(location, {'location': location, 'count': 0, 'unknown': 0, 'total': Decimal(0)})
+    if repaired is None:
+      group = undated
+    else:
+      location = row['location_name'] or 'Location not recorded'
+      group = locations.setdefault(location, {'location': location, 'count': 0, 'unknown': 0, 'total': Decimal(0)})
     group['count'] += 1
     if row['cost'] is None:
       group['unknown'] += 1
     else:
       group['total'] += Decimal(str(row['cost']))
-  return [{**group, 'total': float(group['total'])}
-          for _, group in sorted(locations.items())]
+  return {
+    'locations': [{**group, 'total': float(group['total'])} for _, group in sorted(locations.items())],
+    'undated': {**undated, 'total': float(undated['total'])},
+  }
 
 
 @anvil.server.callable
@@ -103,4 +116,11 @@ def delete_asset_without_repairs(asset_id):
   table = repair_table()
   if table is not None and next(iter(table.search(asset=asset)), None) is not None:
     raise ValueError('This asset has repair history. Set its status to Retired or Disposed to keep the record.')
+  history = getattr(app_tables, 'asset_transfer_history', None)
+  if history is not None and next(iter(history.search(asset=asset)), None) is not None:
+    raise ValueError('This asset has transfer history. Retire or dispose of it to keep the record.')
+  profiles = getattr(app_tables, 'asset_storage_profiles', None)
+  profile = profiles.get(asset=asset) if profiles is not None else None
+  if profile:
+    profile.delete()
   asset.delete()

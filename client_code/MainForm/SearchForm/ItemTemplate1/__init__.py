@@ -24,6 +24,10 @@ class ItemTemplate1(ItemTemplate1Template):
     )
 
     if confirm:
-      self.item.delete()
+      try:
+        anvil.server.call('delete_asset_without_repairs', self.item.get_id())
+      except Exception as error:
+        alert(str(error), title='Could not delete asset')
+        return
       alert("Asset deleted!")
       self.parent.raise_event('x-refresh-data')

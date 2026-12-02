@@ -56,6 +56,18 @@ components:
   name: btn_possible_repairs
   properties: {text: Review possible repair entries, role: inventory-secondary}
   type: Button
+- layout_properties: {grid_position: EXPORT,ASSETC}
+  name: btn_asset_audit_csv
+  properties: {text: Export asset audit CSV, role: inventory-secondary}
+  type: Button
+- layout_properties: {grid_position: EXPORT,REPAIC}
+  name: btn_repair_audit_csv
+  properties: {text: Export repair audit CSV, role: inventory-secondary}
+  type: Button
+- layout_properties: {grid_position: EXPORT,STORAC}
+  name: btn_transfer_audit_csv
+  properties: {text: Export transfer audit CSV, role: inventory-secondary}
+  type: Button
 - layout_properties:
     grid_position: KMQGSD,UMHRVO
   name: report_panel

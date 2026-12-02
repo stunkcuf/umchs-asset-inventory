@@ -1,5 +1,6 @@
 from ._anvil_designer import ManageCategoriesFormTemplate
 from anvil import *
+import anvil.server
 import anvil.users
 import anvil.tables as tables
 import anvil.tables.query as q
@@ -22,18 +23,13 @@ class ManageCategoriesForm(ManageCategoriesFormTemplate):
     name_box = TextBox(placeholder="Category name")
     if alert(name_box, title="Add category", buttons=[("Save", True), ("Cancel", False)]):
       category_name = (name_box.text or '').strip()
-      if category_name:
-        if list(app_tables.asset_categories.search(category_name=category_name)):
-          alert('A category with that name already exists.')
-          return
-        app_tables.asset_categories.add_row(
-          category_name=category_name,
-          category_type="Other",
-          requires_serial_number=False,
-          typical_lifespan_years=10
-        )
-        alert("Category added!")
-        self.load_categories()
+      try:
+        anvil.server.call('save_inventory_reference', 'category', category_name)
+      except Exception as error:
+        alert(str(error), title='Could not add category')
+        return
+      Notification('Category added.', style='success').show()
+      self.load_categories()
 
   def refresh(self, **event_args):
     self.load_categories()
