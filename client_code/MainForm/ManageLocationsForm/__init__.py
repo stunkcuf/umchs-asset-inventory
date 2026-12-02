@@ -1,7 +1,6 @@
 from ._anvil_designer import ManageLocationsFormTemplate
 from anvil import *
 import anvil.server
-from anvil.tables import app_tables
 
 class ManageLocationsForm(ManageLocationsFormTemplate):
   def __init__(self, **properties):
@@ -19,17 +18,17 @@ class ManageLocationsForm(ManageLocationsFormTemplate):
     name_box = TextBox(placeholder="Location name")
     if alert(name_box, title="Add location", buttons=[("Save", True), ("Cancel", False)]):
       location_name = (name_box.text or '').strip()
-      if location_name:
-        if list(app_tables.locations.search(location_name=location_name)):
-          alert('A location with that name already exists.')
-          return
-        app_tables.locations.add_row(
-          location_name=location_name,
-          location_type="Childcare Center",
-          status="Active"
-        )
-        alert("Location added!")
-        self.load_locations()
+      try:
+        matches = anvil.server.call('save_inventory_reference', 'location', location_name)
+      except Exception as error:
+        alert(str(error), title='Could not add location')
+        return
+      if matches:
+        alert('Saved. Verify matching location names in Reports → Data Quality → Needs attention.',
+              title='Possible duplicate')
+      else:
+        Notification('Location added.', style='success').show()
+      self.load_locations()
 
   def refresh(self, **event_args):
     self.load_locations()

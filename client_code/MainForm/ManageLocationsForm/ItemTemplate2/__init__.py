@@ -1,7 +1,6 @@
 from ._anvil_designer import ItemTemplate2Template
 from anvil import *
 import anvil.server
-from anvil.tables import app_tables
 
 class ItemTemplate2(ItemTemplate2Template):
   def __init__(self, **properties):
@@ -31,11 +30,13 @@ class ItemTemplate2(ItemTemplate2Template):
       alert('Enter a location name.')
       return
     try:
-      if new_name != existing_name and list(app_tables.locations.search(location_name=new_name)):
-        alert('A location with that name already exists.')
-        return
-      self.item['location'].update(location_name=new_name, status=status.selected_value)
-      Notification('Location updated.', style='success').show()
+      matches = anvil.server.call('save_inventory_reference', 'location', new_name,
+                        row_id=self.item['location'].get_id(), status=status.selected_value)
+      if matches:
+        alert('Saved. Verify matching location names in Reports → Data Quality → Needs attention.',
+              title='Possible duplicate')
+      else:
+        Notification('Location updated.', style='success').show()
       if status.selected_value == 'Closed' and existing_status != 'Closed':
         self.review_storage_transfer()
       self.parent.raise_event('x-refresh-data')
@@ -55,35 +56,40 @@ class ItemTemplate2(ItemTemplate2Template):
         alert('No movable assets remain at this site.')
         return
       panel = ColumnPanel()
-      if any(not asset['stay_reason'] for asset in data['assets']):
-        prompt = f"Select the movable assets to send to {data['destination']}."
-      else:
-        prompt = 'No movable assets remain at this site.'
-      panel.add_component(Label(text=prompt))
-      choices = {}
-      retained = []
+      panel.add_component(Label(text=f"Confirm what can move to {data['destination']}. Check only assets physically moved."))
+      decisions = {}
+      selections = {}
       for asset in data['assets']:
         label = ' · '.join(value for value in (asset['name'], asset['category'], asset['model'],
                          f"Serial {asset['serial']}" if asset['serial'] else '') if value)
-        if asset['stay_reason']:
-          retained.append(f"{label} ({asset['stay_reason']})")
-        else:
-          choice = CheckBox(text=label)
-          choices[asset['id']] = choice
-          panel.add_component(choice)
-      if retained:
-        panel.add_component(Label(text='Staying at the original site', bold=True))
-        for label in retained:
-          panel.add_component(Label(text=label, role='inventory-meta'))
-      buttons = [('Cancel', False), ('Move selected assets', True)] if choices else [('Close', False)]
-      while alert(panel, title=f"Storage transfer · {data['source']}", large=True, buttons=buttons):
-        selected = [key for key, choice in choices.items() if choice.checked]
-        if not selected:
-          alert('Select the assets you want to move.')
+        if asset['retired']:
+          panel.add_component(Label(text=f'{label} · Stays at the original site (retired or disposed)'))
           continue
-        result = anvil.server.call('transfer_closed_site_assets', site_id, selected)
-        Notification(f"{result['count']} moved to {result['destination']}.", style='success').show()
-        break
+        card = ColumnPanel(role='inventory-card')
+        card.add_component(Label(text=label, bold=True))
+        mobility = DropDown(items=['Needs review', 'Movable', 'Built in'], selected_value=asset['mobility'])
+        selected = CheckBox(text='Moved to AOC storage', enabled=mobility.selected_value == 'Movable')
+
+        def update_mobility(mobility=mobility, selected=selected, **event_args):
+          selected.enabled = mobility.selected_value == 'Movable'
+          if not selected.enabled:
+            selected.checked = False
+
+        mobility.set_event_handler('change', update_mobility)
+        if asset['hint'] == 'Built-in equipment':
+          card.add_component(Label(text='Suggested: Built in. Change only after verifying the equipment.'))
+        card.add_component(mobility)
+        card.add_component(selected)
+        panel.add_component(card)
+        decisions[asset['id']] = mobility
+        selections[asset['id']] = selected
+      buttons = [('Cancel', False), ('Save review', True)] if decisions else [('Close', False)]
+      if alert(panel, title=f"Storage transfer · {data['source']}", large=True, buttons=buttons):
+        selected = [key for key, choice in selections.items() if choice.checked]
+        result = anvil.server.call('save_closed_site_review', site_id,
+                                   {key: control.selected_value for key, control in decisions.items()}, selected)
+        message = f"{result['count']} moved to {result['destination']}." if result['count'] else 'Transfer review saved.'
+        Notification(message, style='success').show()
     except Exception as error:
       alert(str(error), title='Could not transfer assets')
 

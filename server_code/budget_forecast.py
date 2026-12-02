@@ -7,23 +7,28 @@ import anvil.server
 from anvil.tables import app_tables
 
 from .inventory_workspace import require_user
+from .asset_values import replacement_value, unit_quantity, valid_number, valid_year
 
 
 def replacement_year(asset):
   target = asset['target_replacement_year']
-  if target and target > 0 and target == int(target):
+  if valid_year(target):
     return int(target)
   purchased = asset['purchase_date']
   category = asset['category']
-  lifespan = asset['expected_lifespan_years'] or (category['typical_lifespan_years'] if category else None)
-  if purchased and lifespan and lifespan > 0:
-    return purchased.year + ceil(lifespan)
+  lifespan = asset['expected_lifespan_years']
+  if lifespan is None and category:
+    lifespan = category['typical_lifespan_years']
+  if purchased and purchased <= date.today() and valid_number(lifespan) and lifespan > 0:
+    estimated = purchased.year + ceil(lifespan)
+    if valid_year(estimated):
+      return estimated
   return None
 
 
 def summarize_forecast(assets, current_year):
   years = range(current_year - 1, current_year + 4)
-  groups = {year: {'count': 0, 'known_cost': 0, 'missing_cost': 0} for year in years}
+  groups = {year: {'count': 0, 'units': 0, 'unknown_quantity': 0, 'known_cost': 0, 'missing_cost': 0} for year in years}
   unscheduled = later = 0
   for asset in assets:
     if (asset['status'] or '').strip().lower() in ('retired', 'disposed'):
@@ -37,7 +42,12 @@ def summarize_forecast(assets, current_year):
       continue
     group = groups[max(current_year - 1, year)]
     group['count'] += 1
-    cost = asset['current_replacement_cost']
+    units = unit_quantity(asset)
+    if units is None:
+      group['unknown_quantity'] += 1
+    else:
+      group['units'] += units
+    cost = replacement_value(asset)
     if cost is None:
       group['missing_cost'] += 1
     else:

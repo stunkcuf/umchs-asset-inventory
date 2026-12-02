@@ -257,6 +257,24 @@ components:
       grid_position: PAIR04,COL009
   layout_properties:
     grid_position: ROW002,COL002
+- name: storage_card
+  type: ColumnPanel
+  properties: {role: inventory-card, visible: false}
+  layout_properties: {grid_position: STORAG,MOBILITY}
+  components:
+  - name: storage_classification
+    type: Label
+    properties: {text: Storage classification, role: inventory-item-title}
+    layout_properties: {grid_position: TITLER,LABCLR}
+  - name: mobility_dropdown
+    type: DropDown
+    properties:
+      items:
+      - [Keep current classification, null]
+      - Needs review
+      - Movable
+      - Built in
+    layout_properties: {grid_position: CLASSR,DROPST}
 - name: asset_purchase
   type: ColumnPanel
   properties:

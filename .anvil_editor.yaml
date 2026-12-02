@@ -15,7 +15,12 @@ unique_ids:
     MainForm.ReportsForm: '1770658953495766413417179.9791'
     MainForm.SearchForm: '1770417054839609128149706.0358'
     MainForm.SearchForm.ItemTemplate1: '1770658756632636547206243.1875'
-  modules: {}
+  modules:
+    MainForm.repair_editor: NTZEWCJXPRWBFXVHLHHYNQAFDSVSHZTY
   scripts: {}
   server_modules:
+    asset_values: NBCRBBEMOSVJKJTJDSVFCKETNRYVHTWM
+    inventory_attention: XZAVZSHHOOGXQBDMCHWNEFGWMNPSQFNA
+    inventory_audit_export: CWXABQLWEBZMMLSLPSGNYDPFURAEKFMP
+    inventory_reports: BORZKCNFEMGNQTYSQJZTUAQIDWRWSPYL
     data_upload: '1770416516808590319447873.9324'

@@ -15,16 +15,28 @@ class ItemTemplate3(ItemTemplate3Template):
     """Edit this category"""
     current = self.item['typical_lifespan_years']
     lifespan = TextBox(placeholder='Typical lifespan in years', text='' if current is None else str(current))
-    if alert(lifespan, title=f"Edit {self.item['category_name']}", buttons=[('Save', True), ('Cancel', False)]):
+    name = TextBox(text=self.item['category_name'])
+    editor = ColumnPanel()
+    for label, control in (('Category name', name), ('Typical lifespan in years', lifespan)):
+      editor.add_component(Label(text=label))
+      editor.add_component(control)
+    if alert(editor, title=f"Edit {self.item['category_name']}", buttons=[('Save', True), ('Cancel', False)]):
       try:
         years = float(lifespan.text)
-        if not years.is_integer() or years < 0:
+        if not years.is_integer() or years <= 0:
           raise ValueError
       except (TypeError, ValueError):
-        alert('Enter a nonnegative whole number of years.')
+        alert('Enter a positive whole number of years.')
         return
-      self.item['typical_lifespan_years'] = int(years)
-      self.parent.raise_event('x-refresh-data')
+      try:
+        matches = anvil.server.call('save_inventory_reference', 'category', name.text,
+                                    row_id=self.item.get_id(), years=int(years))
+        if matches:
+          alert('Saved. Verify matching category names in Reports → Data Quality → Needs attention.',
+                title='Possible duplicate')
+        self.parent.raise_event('x-refresh-data')
+      except Exception as error:
+        alert(str(error), title='Unable to update category')
 
   @handle("btn_delete", "click")
   def btn_delete_click(self, **event_args):
