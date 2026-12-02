@@ -3,7 +3,8 @@
 import csv
 import io
 import hashlib
-from datetime import date
+import json
+from datetime import date, datetime, timezone
 
 import anvil
 import anvil.server
@@ -179,7 +180,12 @@ def save_inventory_asset(values, asset_id=None, expected_revision=None, mobility
   if asset_id:
     asset = app_tables.assets.get_by_id(asset_id)
     if not asset or asset_revision(asset) != expected_revision:
-      raise ValueError('This asset changed after you opened it. Reopen it before saving.')
+      save_asset_edit_for_review(asset_id, values, mobility, expected_revision)
+      return 'needs_review'
+  apply_asset_values(asset, values, mobility)
+
+
+def apply_asset_values(asset, values, mobility):
   validate_asset_values(values)
   if mobility not in (None, 'Movable', 'Built in', 'Needs review'):
     raise ValueError('Select a recognized storage classification.')
@@ -198,32 +204,116 @@ def save_inventory_asset(values, asset_id=None, expected_revision=None, mobility
       profiles.add_row(asset=asset, mobility=mobility)
 
 
+def save_asset_edit_for_review(asset_id, values, mobility, revision):
+  payload = dict(values)
+  photo = payload.pop('photo', None)
+  for field in ('category', 'location'):
+    row = payload[field]
+    payload[field] = row.get_id() if row else None
+  if payload['purchase_date']:
+    payload['purchase_date'] = payload['purchase_date'].isoformat()
+  app_tables.asset_edit_reviews.add_row(
+    asset_id=asset_id, asset_name=values['asset_name'], submitted_at=datetime.now(timezone.utc),
+    submitted_by=anvil.users.get_user()['email'], base_revision=revision,
+    proposed=json.dumps({'values': payload, 'mobility': mobility}), photo=photo,
+  )
+
+
+def asset_edit_review(review_id):
+  row = app_tables.asset_edit_reviews.get_by_id(review_id)
+  if not row or row['resolution']:
+    raise ValueError('This saved edit has already been reviewed.')
+  return row
+
+
+@anvil.server.callable
+def inventory_asset_edit_comparison(review_id):
+  require_user()
+  review = asset_edit_review(review_id)
+  proposal = json.loads(review['proposed'])
+  values = proposal['values']
+  asset = app_tables.assets.get_by_id(review['asset_id'])
+  fields = []
+  for field, proposed in values.items():
+    current = asset[field] if asset else None
+    if field in ('category', 'location'):
+      table, name_field = reference_tables()[field]
+      row = table.get_by_id(proposed) if proposed else None
+      proposed_label = row[name_field] if row else (f'Missing record ({proposed})' if proposed else None)
+      if (current.get_id() if current else None) != proposed:
+        fields.append((field, current[name_field] if current else None, proposed_label))
+      continue
+    if field == 'purchase_date' and current:
+      current = current.isoformat()
+    if current != proposed:
+      fields.append((field, current, proposed))
+  current_mobility = asset_mobility(asset)['value'] if asset else None
+  if proposal['mobility'] and proposal['mobility'] != current_mobility:
+    fields.append(('mobility', current_mobility, proposal['mobility']))
+  if review['photo']:
+    fields.append(('photo', asset['photo'] if asset else None, review['photo']))
+  return {'fields': fields, 'revision': asset_revision(asset) if asset else None}
+
+
+@anvil.server.callable
+@tables.in_transaction
+def resolve_inventory_asset_edit(review_id, revision, selected):
+  require_user()
+  review = asset_edit_review(review_id)
+  asset = app_tables.assets.get_by_id(review['asset_id'])
+  if not asset or asset_revision(asset) != revision:
+    raise ValueError('The asset changed or is unavailable. The saved edit is still available in Data Quality.')
+  proposal = json.loads(review['proposed'])
+  updates = {}
+  for field in selected:
+    if field in EDITABLE_ASSET_FIELDS:
+      value = proposal['values'][field]
+      if field in ('category', 'location') and value:
+        value = reference_tables()[field][0].get_by_id(value)
+        if not value:
+          raise ValueError(f'The proposed {field} is unavailable. Choose another field or keep the current record.')
+      if field == 'purchase_date' and value:
+        value = date.fromisoformat(value)
+      updates[field] = value
+  if 'photo' in selected and review['photo']:
+    updates['photo'] = review['photo']
+  if updates or 'mobility' in selected:
+    values = {field: asset[field] for field in EDITABLE_ASSET_FIELDS}
+    values.update(updates)
+    apply_asset_values(asset, values, proposal['mobility'] if 'mobility' in selected else None)
+  review['resolution'] = 'Applied selected fields' if selected else 'Kept current values'
+
+
+def reference_tables():
+  return {
+    'location': (app_tables.locations, 'location_name'),
+    'category': (app_tables.asset_categories, 'category_name'),
+  }
+
+
 def reference_name_key(value):
   return ' '.join((value or '').strip().casefold().split())
 
 
 @anvil.server.callable
 @tables.in_transaction
-def save_inventory_reference(kind, name, row_id=None, status=None):
+def save_inventory_reference(kind, name, row_id=None, status=None, years=None):
   require_user()
-  name = ' '.join((name or '').split())
-  settings = {
-    'location': (app_tables.locations, 'location_name'),
-    'category': (app_tables.asset_categories, 'category_name'),
-  }
+  name = (name or '').strip()
+  settings = reference_tables()
   if not name or kind not in settings:
     raise ValueError('Enter a valid inventory reference name.')
   table, field = settings[kind]
   existing = table.get_by_id(row_id) if row_id else None
   if row_id and not existing:
     raise ValueError(f'This {kind} no longer exists.')
-  if not existing or existing[field] != name:
-    if any(reference_name_key(row[field]) == reference_name_key(name) and row.get_id() != row_id
-           for row in table.search()):
-      raise ValueError(f'A {kind} with that name already exists.')
-  if existing:
-    if kind != 'location':
-      raise ValueError('Only location names and statuses can be changed here.')
+  matches = [row[field] for row in table.search()
+             if reference_name_key(row[field]) == reference_name_key(name) and row.get_id() != row_id]
+  if existing and kind == 'category':
+    if not valid_number(years, minimum=1, whole=True):
+      raise ValueError('Enter a positive whole number of years.')
+    existing.update(category_name=name, typical_lifespan_years=years)
+  elif existing:
     if status not in ('Active', 'Closed') and status != existing['status']:
       raise ValueError('Choose an active or closed location status.')
     existing.update(location_name=name, status=status)
@@ -232,6 +322,7 @@ def save_inventory_reference(kind, name, row_id=None, status=None):
   else:
     table.add_row(category_name=name, category_type='Other',
                   requires_serial_number=False, typical_lifespan_years=10)
+  return matches
 
 @anvil.server.callable
 @tables.in_transaction

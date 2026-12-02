@@ -19,11 +19,15 @@ class ManageLocationsForm(ManageLocationsFormTemplate):
     if alert(name_box, title="Add location", buttons=[("Save", True), ("Cancel", False)]):
       location_name = (name_box.text or '').strip()
       try:
-        anvil.server.call('save_inventory_reference', 'location', location_name)
+        matches = anvil.server.call('save_inventory_reference', 'location', location_name)
       except Exception as error:
         alert(str(error), title='Could not add location')
         return
-      Notification('Location added.', style='success').show()
+      if matches:
+        alert('Saved. Verify matching location names in Reports → Data Quality → Needs attention.',
+              title='Possible duplicate')
+      else:
+        Notification('Location added.', style='success').show()
       self.load_locations()
 
   def refresh(self, **event_args):

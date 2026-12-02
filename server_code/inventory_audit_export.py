@@ -43,11 +43,11 @@ def inventory_repairs_audit_csv():
   require_user()
   return audit_csv('inventory-repair-audit.csv', (
     'Repair ID', 'Asset ID', 'Asset name', 'Repair date', 'Description', 'Cost',
-    'Work order', 'Location at time of repair',
+    'Work order', 'Location at time of repair', 'Review status',
   ), (
     (repair.get_id(), repair['asset'].get_id() if repair['asset'] else '',
      linked_name(repair, 'asset', 'asset_name'), repair['repair_date'],
-     repair['description'], repair['cost'], repair['work_order'], repair['location_name'])
+     repair['description'], repair['cost'], repair['work_order'], repair['location_name'], repair['review_status'])
     for repair in require_repair_table().search()
   ))
 

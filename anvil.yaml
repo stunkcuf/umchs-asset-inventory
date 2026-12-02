@@ -20,6 +20,19 @@ db_schema:
       type: number
     server: full
     title: asset_categories
+  asset_edit_reviews:
+    client: none
+    columns:
+    - {name: asset_id, type: string}
+    - {name: asset_name, type: string}
+    - {name: submitted_at, type: datetime}
+    - {name: submitted_by, type: string}
+    - {name: base_revision, type: string}
+    - {name: proposed, type: string}
+    - {name: photo, type: media}
+    - {name: resolution, type: string}
+    server: full
+    title: asset_edit_reviews
   asset_repairs:
     client: none
     columns:
@@ -28,6 +41,7 @@ db_schema:
     - {name: description, type: string}
     - {name: cost, type: number}
     - {name: work_order, type: string}
+    - {name: review_status, type: string}
     - {name: location_name, type: string}
     server: full
     title: asset_repairs

@@ -24,11 +24,15 @@ class ManageCategoriesForm(ManageCategoriesFormTemplate):
     if alert(name_box, title="Add category", buttons=[("Save", True), ("Cancel", False)]):
       category_name = (name_box.text or '').strip()
       try:
-        anvil.server.call('save_inventory_reference', 'category', category_name)
+        matches = anvil.server.call('save_inventory_reference', 'category', category_name)
       except Exception as error:
         alert(str(error), title='Could not add category')
         return
-      Notification('Category added.', style='success').show()
+      if matches:
+        alert('Saved. Verify matching category names in Reports → Data Quality → Needs attention.',
+              title='Possible duplicate')
+      else:
+        Notification('Category added.', style='success').show()
       self.load_categories()
 
   def refresh(self, **event_args):

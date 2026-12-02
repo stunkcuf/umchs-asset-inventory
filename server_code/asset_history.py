@@ -33,10 +33,27 @@ def asset_repair_history(asset_id):
   require_user()
   asset = asset_by_id(asset_id)
   rows = require_repair_table().search(tables.order_by('repair_date', ascending=False), asset=asset)
-  return [{
-    'date': row['repair_date'].isoformat() if row['repair_date'] else 'Date unknown', 'description': row['description'],
+  return [repair_details(row) for row in rows]
+
+
+def repair_review_reasons(row):
+  reasons = []
+  for field, label in (('repair_date', 'Date unknown'), ('description', 'Description missing'),
+                       ('cost', 'Cost unknown'), ('location_name', 'Location missing')):
+    if row[field] is None or row[field] == '':
+      reasons.append(label)
+  if row['review_status'] == 'Possible duplicate':
+    reasons.append('Verify whether this is a separate expense')
+  return reasons
+
+
+def repair_details(row):
+  return {
+    'id': row.get_id(), 'date': row['repair_date'].isoformat() if row['repair_date'] else 'Date unknown',
+    'repair_date': row['repair_date'], 'description': row['description'],
     'location': row['location_name'], 'cost': row['cost'], 'work_order': row['work_order'],
-  } for row in rows]
+    'status': row['review_status'], 'reasons': repair_review_reasons(row),
+  }
 
 
 def repair_cost(value):
@@ -54,30 +71,72 @@ def repair_cost(value):
   return converted
 
 
-@anvil.server.callable
-@tables.in_transaction
-def record_asset_repair(asset_id, repair_date, description, cost, work_order='', location_name='', allow_same_work_order=False):
-  require_user()
-  table = require_repair_table()
-  asset = asset_by_id(asset_id)
-  description = (description or '').strip()
-  if not description or (repair_date is not None and
-                         (not isinstance(repair_date, date) or repair_date > date.today())):
-    raise ValueError('Enter a description and a valid completed date, or leave the date blank if unknown.')
-  fields = {
-    'asset': asset, 'repair_date': repair_date, 'description': description,
+def repair_fields(asset, repair_date, description, cost, work_order, location_name):
+  if repair_date is not None and (not isinstance(repair_date, date) or repair_date > date.today()):
+    raise ValueError('Choose a completed date or leave it blank.')
+  return {
+    'asset': asset, 'repair_date': repair_date, 'description': (description or '').strip(),
     'cost': repair_cost(cost), 'work_order': (work_order or '').strip(),
     'location_name': (location_name or '').strip(),
   }
-  if next(iter(table.search(**fields)), None) is not None:
-    return False
-  ticket_key = ' '.join(fields['work_order'].casefold().split())
-  if ticket_key and not allow_same_work_order:
-    if any(' '.join((row['work_order'] or '').casefold().split()) == ticket_key
-           for row in table.search(asset=asset)):
-      return 'same_work_order'
-  table.add_row(**fields)
-  return True
+
+
+def repair_text_key(value):
+  return ' '.join((value or '').casefold().split())
+
+
+def repairs_match(row, fields):
+  ticket_key = repair_text_key(fields['work_order'])
+  if ticket_key and repair_text_key(row['work_order']) == ticket_key:
+    return True
+  return (
+    all(repair_text_key(row[field]) == repair_text_key(fields[field])
+        for field in ('description', 'location_name', 'work_order'))
+    and all(row[field] == fields[field] for field in ('repair_date', 'cost'))
+  )
+
+
+@anvil.server.callable
+def related_asset_repairs(repair_id):
+  require_user()
+  table = require_repair_table()
+  target = table.get_by_id(repair_id)
+  if not target or not target['asset']:
+    return []
+  return [repair_details(row) for row in table.search(asset=target['asset'])
+          if row.get_id() != repair_id and repairs_match(row, target)]
+
+
+@anvil.server.callable
+@tables.in_transaction
+def record_asset_repair(asset_id, repair_date, description, cost, work_order='', location_name=''):
+  require_user()
+  table = require_repair_table()
+  asset = asset_by_id(asset_id)
+  fields = repair_fields(asset, repair_date, description, cost, work_order, location_name)
+  if not any(fields[field] not in (None, '') for field in ('repair_date', 'description', 'cost', 'work_order', 'location_name')):
+    raise ValueError('Enter any known repair detail.')
+  possible_duplicate = any(repairs_match(row, fields) for row in table.search(asset=asset))
+  row = table.add_row(**fields, review_status='Possible duplicate' if possible_duplicate else None)
+  return repair_details(row)
+
+
+@anvil.server.callable
+@tables.in_transaction
+def review_asset_repair(repair_id, original, repair_date, description, cost, work_order, location_name, decision):
+  require_user()
+  row = require_repair_table().get_by_id(repair_id)
+  if not row or repair_details(row) != original:
+    raise ValueError('This repair changed. Reopen it before reviewing.')
+  if decision not in ('Separate expense', 'Confirmed duplicate', None):
+    raise ValueError('Choose a valid review decision.')
+  fields = repair_fields(row['asset'], repair_date, description, cost, work_order, location_name)
+  row.update(**fields, review_status=decision or row['review_status'])
+  return repair_details(row)
+
+
+def excluded_repair(row):
+  return row['review_status'] in ('Possible duplicate', 'Confirmed duplicate')
 
 
 @anvil.server.callable
@@ -88,9 +147,13 @@ def inventory_repair_spending(year):
   table = require_repair_table()
   locations = {}
   undated = {'count': 0, 'unknown': 0, 'total': Decimal(0)}
+  held = 0
   for row in table.search():
     repaired = row['repair_date']
     if repaired is not None and repaired.year != year:
+      continue
+    if excluded_repair(row):
+      held += 1
       continue
     if repaired is None:
       group = undated
@@ -103,6 +166,7 @@ def inventory_repair_spending(year):
     else:
       group['total'] += Decimal(str(row['cost']))
   return {
+    'excluded_duplicates': held,
     'locations': [{**group, 'total': float(group['total'])} for _, group in sorted(locations.items())],
     'undated': {**undated, 'total': float(undated['total'])},
   }
@@ -116,6 +180,9 @@ def delete_asset_without_repairs(asset_id):
   table = repair_table()
   if table is not None and next(iter(table.search(asset=asset)), None) is not None:
     raise ValueError('This asset has repair history. Set its status to Retired or Disposed to keep the record.')
+  reviews = getattr(app_tables, 'asset_edit_reviews', None)
+  if reviews is not None and next(iter(reviews.search(asset_id=asset_id, resolution=None)), None) is not None:
+    raise ValueError('This asset has saved changes waiting for review in Data Quality.')
   history = getattr(app_tables, 'asset_transfer_history', None)
   if history is not None and next(iter(history.search(asset=asset)), None) is not None:
     raise ValueError('This asset has transfer history. Retire or dispose of it to keep the record.')

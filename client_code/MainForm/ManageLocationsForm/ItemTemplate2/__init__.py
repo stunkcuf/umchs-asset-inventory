@@ -30,9 +30,13 @@ class ItemTemplate2(ItemTemplate2Template):
       alert('Enter a location name.')
       return
     try:
-      anvil.server.call('save_inventory_reference', 'location', new_name,
+      matches = anvil.server.call('save_inventory_reference', 'location', new_name,
                         row_id=self.item['location'].get_id(), status=status.selected_value)
-      Notification('Location updated.', style='success').show()
+      if matches:
+        alert('Saved. Verify matching location names in Reports → Data Quality → Needs attention.',
+              title='Possible duplicate')
+      else:
+        Notification('Location updated.', style='success').show()
       if status.selected_value == 'Closed' and existing_status != 'Closed':
         self.review_storage_transfer()
       self.parent.raise_event('x-refresh-data')

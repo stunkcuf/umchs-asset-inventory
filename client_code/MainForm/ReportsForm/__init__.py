@@ -1,4 +1,5 @@
 from ._anvil_designer import ReportsFormTemplate
+from ..repair_editor import edit_repair
 from anvil import *
 import anvil.media
 import anvil.server
@@ -106,6 +107,12 @@ class ReportsForm(ReportsFormTemplate):
         text=f"{row['location']} · ${row['total']:,.2f} · {row['count']} repairs · {row['unknown']} without a cost"
       ))
 
+    held = spending['excluded_duplicates']
+    if held:
+      self.report_panel.add_component(Label(
+        text=f'{held} possible or confirmed duplicate repairs are excluded from spending.',
+        role='inventory-meta'
+      ))
     undated = spending['undated']
     if undated['count']:
       self.report_panel.add_component(Label(
@@ -204,6 +211,7 @@ class ReportsForm(ReportsFormTemplate):
     complete, incomplete = report['complete'], report['rows']
 
     self.report_panel.add_component(Label(text='Data Quality Report', role='inventory-section'))
+    self.show_attention()
     self.report_panel.add_component(Label(
       text=f'{complete} complete · {len(incomplete)} need information', bold=True
     ))
@@ -242,6 +250,77 @@ class ReportsForm(ReportsFormTemplate):
 
     more.set_event_handler('click', show_next)
     show_next()
+
+  def show_attention(self):
+    section = ColumnPanel(role='inventory-card')
+    self.report_panel.add_component(section)
+    section.add_component(Label(text='Needs attention', role='inventory-section'))
+    try:
+      pending = anvil.server.call('inventory_attention')
+    except Exception as error:
+      section.add_component(Label(text=f'Could not load the review queue. {error}'))
+      return
+    if not any(pending.values()):
+      section.add_component(Label(text='No saved changes, matching names, or repairs waiting for review.'))
+      return
+    for group in pending['duplicates']:
+      kind = group['kind']
+      names = ', '.join(repr(match['name']) for match in group['matches'])
+      section.add_component(Label(text=f'Possible duplicate {kind} names · {names}'))
+      button = Button(text=f"Manage {'locations' if kind == 'location' else 'categories'}",
+                      role='inventory-secondary')
+      button.set_event_handler('click', get_open_form().btn_locations_click if kind == 'location'
+                               else get_open_form().btn_categories_click)
+      section.add_component(button)
+    for edit in pending['edits']:
+      link = Link(text=f"Compare saved edit · {edit['name']} · {edit['author']}", tag=edit['id'])
+      link.set_event_handler('click', self.compare_saved_edit)
+      section.add_component(link)
+    for entry in pending['repairs']:
+      repair = entry['repair']
+      name = entry['asset']['asset_name'] or 'Unnamed asset'
+      link = Link(text=f"Review repair · {name} · {repair['description'] or 'Description missing'}", tag=entry)
+      link.set_event_handler('click', self.review_repair)
+      section.add_component(link)
+      section.add_component(Label(text=' · '.join(repair['reasons']), role='inventory-meta'))
+
+  def review_repair(self, sender, **event_args):
+    entry = sender.tag
+    try:
+      if edit_repair(entry['asset'], entry['repair']):
+        self.btn_data_quality_click()
+    except Exception as error:
+      alert(str(error), title='Could not load repair review')
+
+  def compare_saved_edit(self, sender, **event_args):
+    try:
+      result = anvil.server.call('inventory_asset_edit_comparison', sender.tag)
+      panel = ColumnPanel()
+      if result['revision'] is None:
+        panel.add_component(Label(text='The original asset is unavailable. The saved values are shown below.'))
+      else:
+        panel.add_component(Label(text='Choose the saved values you want to apply. Fields left unchecked keep their current values.'))
+      controls = {}
+      for field, current, proposed in result['fields']:
+        name = field.replace('_', ' ').capitalize()
+        choice = CheckBox(text=name, enabled=result['revision'] is not None)
+        panel.add_component(choice)
+        controls[field] = choice
+        for label, value in (('Current', current), ('Saved', proposed)):
+          if field == 'photo' and value:
+            panel.add_component(Label(text=label))
+            panel.add_component(Image(source=value, height=130, display_mode='shrink_to_fit'))
+          else:
+            panel.add_component(Label(text=f"{label} · {'(blank)' if value in (None, '') else value}"))
+      buttons = [('Close', False)]
+      if result['revision'] is not None:
+        buttons.append(('Resolve review', True))
+      if alert(panel, title='Compare asset changes', large=True, buttons=buttons):
+        selected = [field for field, choice in controls.items() if choice.checked]
+        anvil.server.call('resolve_inventory_asset_edit', sender.tag, result['revision'], selected)
+        self.btn_data_quality_click()
+    except Exception as error:
+      alert(str(error), title='Could not review saved changes')
 
   @handle('btn_possible_repairs', 'click')
   def possible_repairs_click(self, **event_args):

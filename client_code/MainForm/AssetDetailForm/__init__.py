@@ -2,6 +2,7 @@ from ._anvil_designer import AssetDetailFormTemplate
 from anvil import *
 import anvil.server
 from math import isfinite
+from ..repair_editor import edit_repair
 
 
 def optional_number(value, label, integer=False):
@@ -106,7 +107,7 @@ class AssetDetailForm(AssetDetailFormTemplate):
       }
       if self.file_photo.file:
         data['photo'] = self.file_photo.file
-      anvil.server.call('save_inventory_asset', data,
+      result = anvil.server.call('save_inventory_asset', data,
                         self.item.get_id() if self.item else None,
                         self.revision if self.item else None,
                         self.mobility_dropdown.selected_value if self.storage_card.visible else None)
@@ -115,6 +116,11 @@ class AssetDetailForm(AssetDetailFormTemplate):
       return
     finally:
       self.btn_save.enabled = True
+    if result == 'needs_review':
+      alert('Your edits were saved in Reports → Data Quality → Needs attention. The newer asset record is still in use.',
+            title='Edits saved for review')
+      get_open_form().show_assets()
+      return
     Notification('Asset saved.', style='success').show()
     get_open_form().show_assets()
 
@@ -143,48 +149,25 @@ class AssetDetailForm(AssetDetailFormTemplate):
     history = ColumnPanel()
     if not rows:
       history.add_component(Label(text='No repairs recorded.'))
-    known_cost = sum(row['cost'] for row in rows if row['cost'] is not None)
-    unknown = sum(row['cost'] is None for row in rows)
+    counted = [row for row in rows if row['status'] not in ('Possible duplicate', 'Confirmed duplicate')]
+    known_cost = sum(row['cost'] for row in counted if row['cost'] is not None)
+    unknown = sum(row['cost'] is None for row in counted)
     history.add_component(Label(text=f'Known repair spending: ${known_cost:,.2f} · {unknown} without a cost',
                                 role='inventory-item-title'))
     for row in rows:
       cost = 'Cost not recorded' if row['cost'] is None else f"${row['cost']:,.2f}"
       details = ' · '.join(value for value in (row['date'], row['location'], row['work_order'], cost) if value)
-      history.add_component(Label(text=row['description'], bold=True))
+      history.add_component(Label(text=row['description'] or 'Description missing', bold=True))
       history.add_component(Label(text=details, role='inventory-meta'))
+      if row['status'] == 'Confirmed duplicate':
+        history.add_component(Label(text='Confirmed duplicate · excluded from spending', role='inventory-meta'))
+      elif row['reasons']:
+        history.add_component(Label(text='Needs review · ' + ', '.join(row['reasons']), role='inventory-meta'))
     if alert(history, title='Repair history', large=True, buttons=[('Close', False), ('Log repair', True)]):
       self.log_repair(asset)
 
   def log_repair(self, asset):
-    repair_date = DatePicker(placeholder='Leave blank if the date is unknown')
-    description = TextArea(placeholder='Example: Replaced the blower motor and tested the unit', height=95)
-    cost = TextBox(placeholder='Leave blank if cost is unknown')
-    work_order = TextBox(placeholder='Optional work order or ticket number')
-    location = TextBox(text=asset['location']['location_name'] if asset['location'] else '')
-    editor = ColumnPanel()
-    editor.add_component(Label(text=asset['asset_name'] or 'Unnamed asset', bold=True))
-    for label, component in (
-      ('Date work was completed (if known)', repair_date), ('Repair details', description), ('Total paid for this repair', cost),
-      ('Work order', work_order), ('Location at time of repair', location),
-    ):
-      editor.add_component(Label(text=label, role='inventory-meta'))
-      editor.add_component(component)
-    while alert(editor, title='Log repair', buttons=[('Cancel', False), ('Save repair', True)]):
-      try:
-        created = anvil.server.call('record_asset_repair', asset.get_id(), repair_date.date,
-                                    description.text, cost.text, work_order.text, location.text)
-        if created == 'same_work_order':
-          if not confirm('This asset already has a repair with that work order. Save this as a separate charge?'):
-            continue
-          created = anvil.server.call('record_asset_repair', asset.get_id(), repair_date.date,
-                                      description.text, cost.text, work_order.text, location.text,
-                                      allow_same_work_order=True)
-      except Exception as error:
-        alert(str(error), title='Could not save repair')
-        continue
-      message = 'Repair saved.' if created else 'This repair is already recorded.'
-      Notification(message, style='success').show()
-      break
+    edit_repair(asset)
 
   @handle('btn_cancel', 'click')
   def btn_cancel_click(self, **event_args):
