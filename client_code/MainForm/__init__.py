@@ -2,6 +2,7 @@ from ._anvil_designer import MainFormTemplate
 from anvil import *
 import anvil.users
 import anvil.server
+from ..staff_enrollment_ui import enrollment_button
 import time
 
 
@@ -10,6 +11,9 @@ class MainForm(MainFormTemplate):
     self.init_components(**properties)
     self.upload_task_id = None
     self.user = anvil.users.get_user() or anvil.users.login_with_form()
+    access_button = enrollment_button(self.user)
+    if access_button is not None:
+      self.add_component(access_button)
     self.workspace.visible = bool(self.user)
     self.btn_sign_in.visible = not self.user
     if self.user:
@@ -61,7 +65,7 @@ class MainForm(MainFormTemplate):
     self.workspace.visible = False
     anvil.users.logout()
     self.user = None
-    self.btn_sign_in.visible = True
+    open_form('MainForm')
 
   @handle("btn_upload_data", "click")
   def btn_upload_data_click(self, **event_args):
