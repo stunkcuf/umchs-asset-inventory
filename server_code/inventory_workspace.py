@@ -334,3 +334,16 @@ def update_inventory_category_lifespan(category_id, years):
   if not row:
     raise ValueError('This category no longer exists.')
   row['typical_lifespan_years'] = years
+
+
+@anvil.server.callable
+def inventory_category_rows():
+  require_user()
+  return list(app_tables.asset_categories.search())
+
+
+@anvil.server.callable
+def inventory_search_assets(term):
+  require_user()
+  term = (term or '').strip().casefold()
+  return list(matching_assets(None, None, None, term)) if term else []
