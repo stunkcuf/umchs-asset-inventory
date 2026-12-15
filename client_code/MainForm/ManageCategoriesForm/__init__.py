@@ -4,7 +4,6 @@ import anvil.server
 import anvil.users
 import anvil.tables as tables
 import anvil.tables.query as q
-from anvil.tables import app_tables
 
 class ManageCategoriesForm(ManageCategoriesFormTemplate):
   def __init__(self, **properties):
@@ -14,7 +13,7 @@ class ManageCategoriesForm(ManageCategoriesFormTemplate):
 
   def load_categories(self):
     """Load all categories"""
-    categories = app_tables.asset_categories.search()
+    categories = anvil.server.call('inventory_category_rows')
     self.repeating_panel_categories.items = categories
 
   @handle("btn_add_category", "click")

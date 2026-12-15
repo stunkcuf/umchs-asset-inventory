@@ -3,7 +3,7 @@ from anvil import *
 import anvil.users
 import anvil.tables as tables
 import anvil.tables.query as q
-from anvil.tables import app_tables
+import anvil.server
 
 class SearchForm(SearchFormTemplate):
   def __init__(self, **properties):
@@ -17,18 +17,7 @@ class SearchForm(SearchFormTemplate):
       alert("Please enter a search term")
       return
 
-    results = []
-    all_assets = app_tables.assets.search()
-
-    for asset in all_assets:
-      # Search in asset name, category name, make, model, serial, and location
-      if (search_text in str(asset['asset_name']).lower() or
-          search_text in str(asset['category']['category_name']).lower() or
-          search_text in str(asset['make_brand']).lower() or
-          search_text in str(asset['model']).lower() or
-          search_text in str(asset['serial_number']).lower() or
-          search_text in str(asset['location']['location_name']).lower()):
-        results.append(asset)
+    results = anvil.server.call('inventory_search_assets', search_text)
 
     self.repeating_panel_results.items = results
 

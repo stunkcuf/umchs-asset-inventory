@@ -1,7 +1,7 @@
 allow_embedding: false
 db_schema:
   asset_categories:
-    client: search
+    client: none
     columns:
     - admin_ui: {width: 200}
       name: category_name
@@ -64,7 +64,7 @@ db_schema:
     server: full
     title: asset_transfer_history
   assets:
-    client: search
+    client: none
     columns:
     - admin_ui: {width: 200}
       name: asset_name
@@ -129,7 +129,7 @@ db_schema:
     server: full
     title: assets
   files:
-    client: full
+    client: none
     columns:
     - admin_ui: {width: 200}
       name: path
@@ -143,7 +143,7 @@ db_schema:
     server: full
     title: Files
   locations:
-    client: search
+    client: none
     columns:
     - admin_ui: {width: 200}
       name: location_name
@@ -201,7 +201,7 @@ db_schema:
     server: full
     title: users
   vendors:
-    client: full
+    client: none
     columns:
     - admin_ui: {width: 200}
       name: vendor_name

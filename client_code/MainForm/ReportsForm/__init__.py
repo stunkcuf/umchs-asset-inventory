@@ -6,7 +6,6 @@ import anvil.server
 import anvil.users
 import anvil.tables as tables
 import anvil.tables.query as q
-from anvil.tables import app_tables
 
 def location_name(asset):
   return asset['location']['location_name'] if asset['location'] else 'No location'
@@ -129,27 +128,7 @@ class ReportsForm(ReportsFormTemplate):
     from datetime import datetime
     current_year = datetime.now().year
 
-    assets = app_tables.assets.search()
-
-    aging_assets = []
-    for asset in assets:
-      if not retired_or_disposed(asset) and asset['purchase_date'] and asset['purchase_date'].year <= current_year:
-        purchase_year = asset['purchase_date'].year
-        age = current_year - purchase_year
-        lifespan = asset['expected_lifespan_years'] or (asset['category']['typical_lifespan_years'] if asset['category'] else None)
-
-        if lifespan and lifespan > 0:
-          remaining = lifespan - age
-          aging_assets.append({
-            'name': asset['asset_name'],
-            'age': age,
-            'lifespan': lifespan,
-            'remaining': remaining,
-            'location': location_name(asset)
-          })
-
-    # Sort by remaining years (lowest first)
-    aging_assets.sort(key=lambda x: x['remaining'])
+    aging_assets = anvil.server.call('inventory_aging_rows', current_year)
 
     report_text = f"ASSET AGING REPORT\n\n"
     report_text += ("Assets nearing end of life:\n\n" if aging_assets else
@@ -167,31 +146,8 @@ class ReportsForm(ReportsFormTemplate):
     """List current assets that meet the minimum purchase cost."""
     self.report_panel.clear()
 
-    minimum_cost = 5000
-    lines = ['Location Inventory Report', f'Whole-asset purchase cost of ${minimum_cost:,.0f} or more']
-    found = False
-    unknown_costs = 0
-    for location in app_tables.locations.search(status='Active'):
-      assets = []
-      for asset in app_tables.assets.search(location=location):
-        cost = asset['original_cost']
-        if retired_or_disposed(asset):
-          continue
-        if cost is None or not 0 <= cost < float('inf'):
-          unknown_costs += 1
-        elif cost >= minimum_cost:
-          assets.append((asset['asset_name'] or 'Unnamed asset', cost))
-      if assets:
-        found = True
-        lines.extend(('', f"{location['location_name']} · {len(assets)} assets"))
-        for name, cost in assets:
-          lines.append(f'  • {name} · ${cost:,.2f}')
-
-    if not found:
-      lines.extend(('', 'No current assets at active locations meet the purchase-cost minimum.'))
-    if unknown_costs:
-      lines.extend(('', f'{unknown_costs} otherwise eligible records lack a valid purchase cost.'))
-    self.report_panel.add_component(Label(text='\n'.join(lines), align='left', role='inventory-report'))
+    report = anvil.server.call('inventory_location_report')
+    self.report_panel.add_component(Label(text=report, align='left', role='inventory-report'))
 
   @handle("btn_back", "click")
   def btn_back_click(self, **event_args):
