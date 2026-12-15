@@ -1,5 +1,21 @@
 allow_embedding: false
 db_schema:
+  staff_access_requests:
+    client: none
+    columns:
+    - name: email
+      type: string
+    - name: status
+      type: string
+    - name: requested_at
+      type: datetime
+    - name: reviewed_at
+      type: datetime
+    - name: reviewed_by
+      type: string
+    indexes: []
+    server: full
+    title: staff_access_requests
   asset_categories:
     client: none
     columns:

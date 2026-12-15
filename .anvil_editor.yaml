@@ -16,9 +16,11 @@ unique_ids:
     MainForm.SearchForm: '1770417054839609128149706.0358'
     MainForm.SearchForm.ItemTemplate1: '1770658756632636547206243.1875'
   modules:
+    staff_enrollment_ui: b7dfb074fe6e44fc821bba96dfe953dd
     MainForm.repair_editor: NTZEWCJXPRWBFXVHLHHYNQAFDSVSHZTY
   scripts: {}
   server_modules:
+    staff_enrollment: ab343f0515e8402c99b8ab23bc9a12ea
     asset_values: NBCRBBEMOSVJKJTJDSVFCKETNRYVHTWM
     inventory_attention: XZAVZSHHOOGXQBDMCHWNEFGWMNPSQFNA
     inventory_audit_export: CWXABQLWEBZMMLSLPSGNYDPFURAEKFMP
